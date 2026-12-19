@@ -61,6 +61,10 @@ FOOT_MEASURE = ss.FOOT_MEASURE.replace("survey_sheet.py", "rebase_sheet.py")
 #: 縁に乗るとパッドが座らない（節 B の `Z_MARGIN_REAR` と同じ理由、同じ値）。
 CEILING_Z_REAR_MARGIN = ss.Z_MARGIN_REAR
 
+#: デプスバーのパッド長が未記入のときに「揺れ」の列を刷る仮定 [mm]。
+#: 記入されたら `inspection_values.CALIPER_PAD_MM` が勝つ（SK-M100 は 1.0）。
+ASSUMED_PAD_MM = 4.0
+
 #: 外形を 1 点ずつ測る欄。`(表示名, パラメータ, 帯を引くパラメータ, どこを測るか)`。
 #: **帯を引く相手が別のものが 1 つある** —— 「ティップ端→窓の後縁」は測れる量で、
 #: `window_length` は窓の開口長（前縁が `tip_rail_width` の面なのでノギスが
@@ -246,6 +250,10 @@ def page_ceiling(label: str, m: dict, src: str, mps: int, rev: str) -> str:
     z_we = profiles.window_end_z(m)
     z_open = profiles.window_open_z(m)
     zb = profiles.bore_start_z(m)
+    # パッドの長さは記入されたノギスの値。未記入なら仮定 ——
+    # 紙の上でどちらかが分かるように見出しに出す。
+    pad = iv.CALIPER_PAD_MM or ASSUMED_PAD_MM
+    pad_note = f"{pad:g}mm" + ("" if iv.CALIPER_PAD_MM else " 仮定")
     # バッフルの感度域は**逆算器が実際に使う z**（`measure.BAFFLE_FIT_FRACS`）。
     # 紙のほうで目分量の帯を作らない。
     fr = measure.BAFFLE_FIT_FRACS
@@ -272,17 +280,17 @@ def page_ceiling(label: str, m: dict, src: str, mps: int, rev: str) -> str:
              '<th colspan="3">モデルの予測</th>'
              f'<th colspan="{mps}">実測 天井の深さ（デプスバー）</th></tr>'
              '<tr><th class="num">深さ</th>'
-             '<th class="num">パッドの<br>揺れ</th>'
+             f'<th class="num">パッドの<br>揺れ（{pad_note}）</th>'
              '<th class="num">区間</th>'
              + "".join(f'<th class="num">MP#{i}</th>' for i in range(1, mps + 1))
              + '</tr>')
     with profiles.params_scope(m):
         for z in zs:
             depth = measure.caliper_ceiling_depth(m, z)
-            # パッド 4mm と仮定したときの揺れ。**曲率だけ**を数える ——
+            # パッドの揺れ。**曲率だけ**を数える ——
             # テーブル平面は傾いているが平面なのでパッドは密着し、揺れない。
             # 揺らすのはフェイシングの曲がりで、z >= facing_length では 0 になる。
-            lift = (profiles.facing_rise(m, max(z - 2.0, 0.0))
+            lift = (profiles.facing_rise(m, max(z - 0.5 * pad, 0.0))
                     - profiles.facing_rise(m, z))
             if z >= fl:
                 band = "平坦"
@@ -427,15 +435,25 @@ def page_widths(size: str, label: str, m: dict, src: str, mps: int,
     return "\n".join(o)
 
 
-def page_table(label: str, m: dict, src: str, mps: int, rev: str) -> str:
+def page_table(size: str, label: str, m: dict, src: str, mps: int,
+               rev: str) -> str:
     """4 枚目: テーブルの実幅 ＋ 届かなかった物の宣言。"""
     o = [ss.head(label, src, rev, "④ テーブルの実幅 / 届かなかった物")]
 
     # ---- R4 テーブルの実幅（survey_sheet の節 C と同じ法則・同じ区間）
     zs = ss.table_z_grid(m)
     seat_end = reed_seat.default_seat_end(m)
+    # **見出しの主張は正本から引く**（刷った日に正しくても、測った日に嘘になる）。
+    tw = iv.TABLE_WIDTH_AT_Z.get(size) or {}
+    if not tw:
+        claim = 'このサイズは実測が 1 つも無い区間。'
+    elif iv.MP_TEMPLATE_REF.get(size) in tw:
+        claim = '基準個体で実測済み。'
+    else:
+        names = "・".join(iv.MP_SURVEY[size].get(k, k).split("（")[0] for k in tw)
+        claim = f'実測は {ss.esc(names)} だけで、基準個体ではない。'
     o.append('<h2>R4　テーブルの実幅（リガチャーが締める区間）　<span>'
-             '<b>3 サイズとも実測が 1 つも無い唯一の区間。</b>区間は窓の終端 '
+             f'<b>{claim}</b>区間は窓の終端 '
              f'{profiles.window_end_z(m):.1f} 〜 座の後端 {seat_end:.1f}mm'
              '</span></h2>')
     o.append('<table class="tall"><colgroup><col style="width:11mm">'
@@ -519,7 +537,7 @@ def build(sizes, project: str | None, mps: int, rev: str) -> str:
                                src, mps, rev, ids))
         pages.append(page_ceiling(label, m, src, mps, rev))
         pages.append(page_widths(size, label, m, src, mps, rev, ids))
-        pages.append(page_table(label, m, src, mps, rev))
+        pages.append(page_table(size, label, m, src, mps, rev))
     return ('<!doctype html>\n<html lang="ja"><head><meta charset="utf-8">\n'
             "<title>SaxSketch 採寸シート（基準の取り直し）</title>\n"
             f"<style>{ss.CSS}</style></head><body>\n"

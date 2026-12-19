@@ -214,6 +214,7 @@ REED_TEMPLATE_ID: dict[str, str] = {"alto": "#1", "soprano": "#2", "tenor": "#2"
 #: （形の法則を当てる相手ではなく、「かかり代は正か」の 2 例目）。
 #: **テナーは 2 本とも基準ではない** —— 基準 WindyCity は配布 3mf であって物が無く、
 #: ノギスを当て直すことが**できない**（`MP_TEMPLATE_REF`）。
+#: **Jody の材質は 2026-12-19 に実測者が調べ直して訂正した**（旧記載「金属＋樹脂」）。
 MP_SURVEY: dict[str, dict[str, str]] = {
     "alto": {
         "phrox": "Wood Stone PHROX 6（ハードラバー）",
@@ -224,7 +225,7 @@ MP_SURVEY: dict[str, dict[str, str]] = {
         "metal7": "Yanagisawa Metal 7（金属）",
     },
     "tenor": {
-        "jody": "Jody Jazz GIANT 6☆（金属＋樹脂）",
+        "jody": "Jody Jazz GIANT 6☆（Stealth Metal：アルマイト処理アルミ）",
         "lebayle8": "Lebayle Jazz Metal 8（金属）",
     },
 }
@@ -283,14 +284,23 @@ REED_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {
 #: z はティップ端から、測る点は採寸シートの節 C（`survey_sheet.table_z_grid` が
 #: 窓の終端〜リガチャー座の後端から引く）。
 #:
-#: **3 サイズとも空。値を入れて埋めない。** ここが埋まるまで、
+#: **基準個体の値はまだ 1 つも無い。** テナーの Jody は測った（2026-12-19 受領）が、
+#: `MP_TEMPLATE_REF["tenor"]` は None のまま —— Jody はまだ基準ではないので、
+#: モデルとの差は窓と同じく**個体差**として読む。基準個体の値が入るまで、
 #: 「リガチャーが締める区間で縁がテーブルの外へ出る」（テナーの既定で最大 +0.61mm、
 #: z=55.8〜79.0）は**モデルの主張のまま**で、`reed_seat` の TABLE 帯は参考どまり。
-#: 実物のリード幅を測ったのは z≤30 まで、光にかざす試験が見ているのは窓の区間だけ
-#: なので、この区間を外から確かめている実測はいま 1 つも無い。
-#: 埋まったら `reed_seat.seat_card` の「帯までのはみ出し」を判定へ上げられる
-#: （窓のかかり代を `reed_tip_width_is_measured` で分岐させたのと同じ形）。
-TABLE_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {}
+#: 実物のリード幅を測ったのは z≤30 まで、光にかざす試験が見ているのは窓の区間だけ。
+#: 基準個体の値が入ったら `reed_seat.seat_card` の「帯までのはみ出し」を判定へ
+#: 上げられる（窓のかかり代を `reed_tip_width_is_measured` で分岐させたのと同じ形）。
+#:
+#: Jody の所見（実測者の記述）: **z=43〜50 は一定の幅で、そこから z=78 へ向けて
+#: 徐々に細くなる。** モデルは窓の終端からすぐ細くなり始める。
+TABLE_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {
+    "tenor": {
+        "jody": {43.0: 16.30, 50.0: 16.30, 57.0: 16.00, 64.0: 15.70,
+                 71.0: 15.50, 78.0: 15.00},
+    },
+}
 
 # ---- 基準の取り直し（便 2a）。紙は `rebase_sheet.py`、測るのは Jody ＋ Lebayle 8。
 #
@@ -301,12 +311,28 @@ TABLE_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {}
 # 下の 4 つが埋まると、リード面・窓・天井・外形が Jody 由来になる。
 # **残るのはティップ開き・フェイシング長・フェイシングカーブ**（隙間ゲージが無い。
 # `UNREACHABLE` を見ること）。
+#
+# **2026-12-19 に Jody の値を受領**（測定日の記載なし）。Lebayle 8 は未測。
+# 受領しただけで、テンプレートは動かしていない（`MP_TEMPLATE_REF["tenor"]` は None）。
 
 #: マウスピースの外形バルク [mm]。`MEASURED` と同じ構造だが、相手が印刷品/PHROX では
 #: なく `MP_SURVEY[size]` のキーなのでサイズ別に持つ。**組で入れる**（§0）。
 #: `shank_dia` と `bore_length` は `survey_targets` の欄に無いので台帳どまり
 #: （`bore_length` 57.5 はそもそも導出値で、実測が 1 つも無い）。
-MP_BULK: dict[str, dict[str, dict[str, float]]] = {}
+#: `tip_to_window_rear` だけはパラメータではなく測れる量（＝ `tip_rail_width` ＋
+#: `window_length`。紙の R1「ティップ端→窓の後縁」）。
+#: `bore_length` 64.2 はシャンク端からデプスバーで段差まで。所見では**バーの先端が
+#: 窓の後縁側に見えた** —— 全長 − ボア長 ＝ 37.8 が窓の後縁 40.0 より手前なので、
+#: Jody ではボアが窓の後縁まで来ていて、モデルの「窓の終端〜ボア」の閉じた区間
+#: （テナー既定で 8.1mm）に当たるものが無い。
+#: 申告（R5）: ティップ開きは空欄、フェイシング長は ×（理由の記載なし）。
+MP_BULK: dict[str, dict[str, dict[str, float]]] = {
+    "tenor": {
+        "jody": {"overall_length": 102.0, "body_dia": 31.2, "shank_dia": 21.85,
+                 "bore_dia": 16.75, "beak_height": 13.0,
+                 "tip_to_window_rear": 40.0, "bore_length": 64.2},
+    },
+}
 
 #: 窓から読んだ天井の深さ [mm]。**リードが触る面から天井（バッフル〜チェンバー）まで。**
 #: z はティップ端から、点は `rebase_sheet.ceiling_z_grid`。
@@ -318,20 +344,52 @@ MP_BULK: dict[str, dict[str, dict[str, float]]] = {}
 #: **`_baffle_from_ceiling` に直接渡さないこと**（あちらはテーブル平面基準で、
 #: 既定テナーの 2.60 が z=5 で 4.37 になる）。
 #: **`None` が返る z があれば、それは `baffle_height` ではなく `_CAVITY_C` の形の話。**
-CEILING_DEPTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {}
+#:
+#: Jody の所見（実測者の記述）: **z=38 はティップ側から滑らかに続く曲面の端**で、
+#: **z=40 はボアの段差にかかって急に深くなる**（14.0 → 19.2）。z=40 は天井ではなく
+#: ボアの壁を読んでいるので、`_CAVITY_C` に当てる相手は z≤38
+#: （モデルのテーブル平面〜軸 10.90 ＋ Jody のボア半径 8.38 ＝ 19.27 と合うが、
+#: Jody のテーブル〜軸の距離は測っていない）。
+CEILING_DEPTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {
+    "tenor": {
+        "jody": {3.0: 0.70, 5.0: 1.30, 8.0: 2.75, 10.0: 3.45, 14.0: 5.10,
+                 20.0: 7.30, 25.0: 9.50, 30.0: 11.90, 38.0: 14.00, 40.0: 19.20},
+    },
+}
 
 #: リード面の外幅 [mm]（外側ジョウ。リードが載る面の端から端）。z はティップ端から。
 #: **窓幅だけでは「レールが太い」と「空洞が狭い」を分けられない** ——
 #: レールの実幅 =（外幅 − 窓幅）/ 2 がここで決まる。
 #: z=1〜3 の外幅はマウスピースのティップ輪郭そのもの。
-FACE_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {}
+FACE_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {
+    "tenor": {
+        "jody": {1.0: 11.50, 2.0: 16.10, 3.0: 17.90, 5.0: 17.60, 10.0: 17.20,
+                 20.0: 16.70},
+    },
+}
+
+#: 窓の実開口の幅 [mm]（内側ジョウ）—— **基準の取り直しの紙（R3a）で測った 9 点。**
+#: `WINDOW_WIDTH_AT_Z`（2026-09-23、リードの採寸の紙）とは別の日・別の紙なので
+#: 混ぜない（あちらはテストが 4 点のまま固定している）。重なる 4 点
+#: （z=5/10/20/30）は −0.05 / −0.05 / 0 / 0 で再現した ＝ 1 目盛り以内。
+#: 所見（実測者の記述）: z=38 は 10.0 だが、**窓の後縁は z=40 を頂点とする円弧**に見えた。
+WINDOW_WIDTH_REBASE: dict[str, dict[str, dict[float, float]]] = {
+    "tenor": {
+        "jody": {3.0: 15.80, 5.0: 15.50, 8.0: 15.15, 10.0: 15.05, 14.0: 14.90,
+                 20.0: 14.60, 25.0: 14.20, 30.0: 14.10, 38.0: 10.00},
+    },
+}
 
 #: デプスバーの基準パッドの軸方向長さ [mm]（個体ではなく**ノギスの**寸法）。
 #: フェイシングは凸なのでパッドはティップ側の縁で当たって傾く。補正は
 #: `baffle_from_caliper_depth` が `pad_mm` で受ける ——
 #: **`baffle_height` の感度域がちょうどフェイシングの上にある**ので、
 #: ここが空のままだと天井から バッフルを決められない。
-CALIPER_PAD_MM: float | None = None
+#:
+#: 2026-12-19: **SK-M100（分解能 0.05mm）、パッド 1.0mm。** 紙を刷ったときは 4mm と
+#: 仮定していたが実物は 1/4 で、揺れはモデルのフェイシングで見積もって最大でも
+#: z=3 の 0.09mm（分解能の 2 目盛り未満）。
+CALIPER_PAD_MM: float | None = 1.0
 
 #: 道具が無くて測れない量と、何があれば測れるか。**「未測」とは別の状態。**
 #: 空欄と未測が違うのと同じ理由で、これも書いておく（`survey_sheet.FOOT_MEASURE`）。
@@ -340,8 +398,9 @@ UNREACHABLE: dict[str, str] = {
     "facing_length": "隙間ゲージ。0.05mm の板が止まる位置",
     "facing_curve": "隙間ゲージ 10 枚。設計カーブの逆引き表は下の R5b に刷ってある",
     "bore_length": "ピンゲージか内側用デプス。デプスバーで段差を探る価値はある（導出値 57.5 の唯一の裏取り）",
-    "cavity_roof_beyond_window": "窓の終端より後ろは中が閉じている。"
-                                 "両端（窓終端の天井とボア円）を実測して、あいだは自前の PCHIP で繋ぐ",
+    "cavity_roof_beyond_window": "モデル（配布 3mf）では窓の終端より後ろ 8.1mm が閉じている。"
+                                 "Jody には閉じた区間が無かった（ボアが窓の後縁まで来ている。"
+                                 "2026-12-19 受領の R2 z=40・ボア長・所見）。個体ごとに確かめる",
 }
 
 #: リードを載せて光にかざす。○ ＝ 縁がサイドレールの上（光が漏れない）。
@@ -620,9 +679,10 @@ def reed_seat_report(inst, size: str) -> None:
     if tw:
         print("  テーブルの実幅 [mm]: " + " / ".join(
             f"{mp} " + " ".join(f"z={z:g}:{v:.2f}" for z, v in sorted(d.items()))
-            for mp, d in tw.items()))
+            for mp, d in tw.items())
+            + ("" if ref in tw else "　※ 基準個体ではない（個体差として読む）"))
     else:
-        print("  **テーブルの実幅は未実測**（3 サイズとも）—— この区間だけは"
+        print("  **テーブルの実幅は未実測**（このサイズ）—— この区間だけは"
               "モデルの主張しか無い。採寸シートの節 C がその欄")
 
 

@@ -41,11 +41,11 @@ li { margin: 0.3mm 0; }
           background: #fff; box-shadow: 0 1px 4px rgba(0,0,0,.3); }
 }
 </style></head><body>
-<section class="page"><div class="hdr"><h1>採寸シート — テナーサクソフォン<br><small>① 個体の同定 / 外形を 1 点ずつ ／ 設計値の出所: テンプレート tenor 素 ／ 生成 2026-12-19 (2537282)</small></h1><div class="who">記入者 ______________　記入日 ____ / ____ / ____<br>ノギス ____________（分解能 ______ mm）</div></div>
+<section class="page"><div class="hdr"><h1>採寸シート — テナーサクソフォン<br><small>① 個体の同定 / 外形を 1 点ずつ ／ 設計値の出所: テンプレート tenor 素 ／ 生成 2026-12-19 (5f72cdc)</small></h1><div class="who">記入者 ______________　記入日 ____ / ____ / ____<br>ノギス ____________（分解能 ______ mm）</div></div>
 <p class="claim"><b>なぜ測るか</b>　<b>このサイズの基準は物として存在しない。</b>テンプレートは配布 3mf （CC BY-NC-SA）を実測して起こしたもので、ノギスを当て直す道は永久に無い ——「まだ測っていない」ではなく<b>測れない</b>。だから決着させる道は<b>手元の個体を新しい基準に据えること</b>1 つで、この紙はそれを決めるためのもの。NC 条項が生きているので、ここが済むまで有償化はできない。</p>
 <h2>0　個体の同定と道具　<span>先に埋める。<b>どのノギスで測ったかも記録に要る</b></span></h2>
 <table><colgroup><col style="width:17mm"><col style="width:26%"><col><col><col style="width:20mm"><col style="width:24mm"></colgroup><tr><th>マウスピース</th><th>銘柄</th><th>刻印/開き</th><th>材質</th><th>基準にするか</th><th>入手/備考</th></tr>
-<tr><th class="fill">#1</th><td class="fill">Jody Jazz GIANT 6☆（金属＋樹脂）</td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th class="fill">#1</th><td class="fill">Jody Jazz GIANT 6☆（Stealth Metal：アルマイト処理アルミ）</td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
 <tr><th class="fill">#2</th><td class="fill">Lebayle Jazz Metal 8（金属）</td><td class="fill"></td><td class="fill"></td><td class="fill"></td><td class="fill"></td></tr>
 </table>
 <table style="margin-top:1mm"><colgroup><col style="width:17mm"><col><col style="width:36%"></colgroup><tr><th>ノギス</th><th>型・分解能 [mm]</th><th><b>デプスバーの基準パッドの軸方向長さ</b> [mm]</th></tr><tr><th class="fill">—</th><td class="fill"></td><td class="fill"></td></tr>
@@ -65,18 +65,18 @@ li { margin: 0.3mm 0; }
 <p class="note"><b>軸方向の基準が 2 つある。</b><span class="k">facing_length</span>・<span class="k">window_length</span> は<b>ティップから</b>、<span class="k">bore_length</span>・<span class="k">cork_depth</span> は<b>シャンク端から</b>（§4③）。ビーク稜線は凸なので x 方向は自己中心化する（最大を読む）。<br><b>※ の 2 行は採寸フォームに欄が無い</b> —— <span class="k">inspection_values.MP_BULK</span> に台帳として入れる。</p>
 <div class="foot"><b>測る前に</b><ul><li><b>0.1mm 未満の差を「差がある」と言わない。</b>ノギス 1 回の読みの不確かさは ±0.05mm 級。</li><li><b>空欄と「未測」は違う。</b>測らなかった欄には「未測」と書く ——空欄だと「測り忘れ」か「記録し忘れ」か後で分けられない。</li><li><b>1 本だけ入れない。</b>同じサイズを複数本まとめて測ってから設計へ返す（1 本は域の端かもしれない）。</li><li>この用紙は <span class="k">cad/inspection/rebase_sheet.py</span> が生成する。設計やテンプレートを変えたら刷り直す（数字を手で写さないため）。</li></ul></div>
 </section>
-<section class="page"><div class="hdr"><h1>採寸シート — テナーサクソフォン<br><small>② 窓から天井の深さ（デプスバー） ／ 設計値の出所: テンプレート tenor 素 ／ 生成 2026-12-19 (2537282)</small></h1><div class="who">記入者 ______________　記入日 ____ / ____ / ____<br>ノギス ____________（分解能 ______ mm）</div></div>
+<section class="page"><div class="hdr"><h1>採寸シート — テナーサクソフォン<br><small>② 窓から天井の深さ（デプスバー） ／ 設計値の出所: テンプレート tenor 素 ／ 生成 2026-12-19 (5f72cdc)</small></h1><div class="who">記入者 ______________　記入日 ____ / ____ / ____<br>ノギス ____________（分解能 ______ mm）</div></div>
 <p class="claim"><b>なぜ測るか</b>　窓は貫通した開口なので、<b>テーブル面にデプスバーの基準パッドを渡して窓へ差し込めば、リードが触る面から天井までの深さが読める</b>。内部空洞の天井の表（<span class="k">_CAVITY_C</span>）と<span class="k">baffle_height</span> 2.60 は配布 3mf のメッシュから起こしたもので、<b>いままで外部の相手が 1 つも無かった</b>（<span class="k">docs/print-inspection.md</span> §3 の「バッフル高さ ✕ 内部。届かない」は外れ）。</p>
 <h2>R2　天井の深さ　<span>z はティップ端から。<b>フェイシングの上（z &lt; 27.5）はパッド補正が要る区間</b>、z ≥ 27.5 は平坦なのでパッドが素直に座る</span></h2>
 <table class="tall"><colgroup><col style="width:11mm"><col style="width:18mm"><col style="width:17mm"><col style="width:24mm"><col><col></colgroup>
-<tr><th rowspan="2" class="num">z<br>[mm]</th><th colspan="3">モデルの予測</th><th colspan="2">実測 天井の深さ（デプスバー）</th></tr><tr><th class="num">深さ</th><th class="num">パッドの<br>揺れ</th><th class="num">区間</th><th class="num">MP#1</th><th class="num">MP#2</th></tr>
-<tr><th class="num fill">3.0</th><td class="num">0.54</td><td class="num">+0.36</td><td class="note">フェイシング上</td><td class="fill"></td><td class="fill"></td></tr>
-<tr><th class="num fill">5.0</th><td class="num">1.02</td><td class="num">+0.33</td><td class="note">フェイシング上</td><td class="fill"></td><td class="fill"></td></tr>
-<tr><th class="num fill">8.0</th><td class="num">1.68</td><td class="num">+0.29</td><td class="note"><b>バッフル感度域</b></td><td class="fill"></td><td class="fill"></td></tr>
-<tr><th class="num fill">10.0</th><td class="num">2.09</td><td class="num">+0.26</td><td class="note"><b>バッフル感度域</b></td><td class="fill"></td><td class="fill"></td></tr>
-<tr><th class="num fill">14.0</th><td class="num">2.81</td><td class="num">+0.20</td><td class="note"><b>バッフル感度域</b></td><td class="fill"></td><td class="fill"></td></tr>
-<tr><th class="num fill">20.0</th><td class="num">4.20</td><td class="num">+0.12</td><td class="note">フェイシング上</td><td class="fill"></td><td class="fill"></td></tr>
-<tr><th class="num fill">25.0</th><td class="num">6.46</td><td class="num">+0.05</td><td class="note">フェイシング上</td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th rowspan="2" class="num">z<br>[mm]</th><th colspan="3">モデルの予測</th><th colspan="2">実測 天井の深さ（デプスバー）</th></tr><tr><th class="num">深さ</th><th class="num">パッドの<br>揺れ（1mm）</th><th class="num">区間</th><th class="num">MP#1</th><th class="num">MP#2</th></tr>
+<tr><th class="num fill">3.0</th><td class="num">0.54</td><td class="num">+0.09</td><td class="note">フェイシング上</td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th class="num fill">5.0</th><td class="num">1.02</td><td class="num">+0.08</td><td class="note">フェイシング上</td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th class="num fill">8.0</th><td class="num">1.68</td><td class="num">+0.07</td><td class="note"><b>バッフル感度域</b></td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th class="num fill">10.0</th><td class="num">2.09</td><td class="num">+0.06</td><td class="note"><b>バッフル感度域</b></td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th class="num fill">14.0</th><td class="num">2.81</td><td class="num">+0.05</td><td class="note"><b>バッフル感度域</b></td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th class="num fill">20.0</th><td class="num">4.20</td><td class="num">+0.03</td><td class="note">フェイシング上</td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th class="num fill">25.0</th><td class="num">6.46</td><td class="num">+0.01</td><td class="note">フェイシング上</td><td class="fill"></td><td class="fill"></td></tr>
 <tr><th class="num fill">30.0</th><td class="num">8.58</td><td class="num">+0.00</td><td class="note">平坦</td><td class="fill"></td><td class="fill"></td></tr>
 <tr><th class="num fill">38.0</th><td class="num">15.28</td><td class="num">+0.00</td><td class="note">平坦</td><td class="fill"></td><td class="fill"></td></tr>
 <tr><th class="num fill">40.0</th><td class="num">16.63</td><td class="num">+0.00</td><td class="note">平坦</td><td class="fill"></td><td class="fill"></td></tr>
@@ -91,11 +91,11 @@ li { margin: 0.3mm 0; }
 <p class="note"><b>この 2 端点が実測で埋まれば、あいだは SaxSketch 自身のPCHIP で繋げる</b> —— 表が配布 3mf の写しではなく、こちらの構成物になる。音響に効くのは 8.1mm ぶんなので、繋いだあと掃引で動く量を測って記録する。</p>
 <div class="foot"><b>測る前に</b><ul><li><b>0.1mm 未満の差を「差がある」と言わない。</b>ノギス 1 回の読みの不確かさは ±0.05mm 級。</li><li><b>空欄と「未測」は違う。</b>測らなかった欄には「未測」と書く ——空欄だと「測り忘れ」か「記録し忘れ」か後で分けられない。</li><li><b>1 本だけ入れない。</b>同じサイズを複数本まとめて測ってから設計へ返す（1 本は域の端かもしれない）。</li><li>この用紙は <span class="k">cad/inspection/rebase_sheet.py</span> が生成する。設計やテンプレートを変えたら刷り直す（数字を手で写さないため）。</li></ul></div>
 </section>
-<section class="page"><div class="hdr"><h1>採寸シート — テナーサクソフォン<br><small>③ 窓幅とリード面の外幅（同じ z で） ／ 設計値の出所: テンプレート tenor 素 ／ 生成 2026-12-19 (2537282)</small></h1><div class="who">記入者 ______________　記入日 ____ / ____ / ____<br>ノギス ____________（分解能 ______ mm）</div></div>
+<section class="page"><div class="hdr"><h1>採寸シート — テナーサクソフォン<br><small>③ 窓幅とリード面の外幅（同じ z で） ／ 設計値の出所: テンプレート tenor 素 ／ 生成 2026-12-19 (5f72cdc)</small></h1><div class="who">記入者 ______________　記入日 ____ / ____ / ____<br>ノギス ____________（分解能 ______ mm）</div></div>
 <p class="claim"><b>なぜ測るか</b>　モデルと実物の窓幅の差が<b>一様なずれなら <span class="k">side_rail_width</span> 1 本で吸える</b>が、<b>形の誤りなら窓の形の表 <span class="k">_CAVITY_W</span></b> の話になる。この表は σ で正規化した 1 つを 3 サイズが共有しているので、形だった場合は「表をサイズごとに分けるか」も同時に決まる。<b>そして窓幅だけでは「レールが太い」と「空洞が狭い」を分けられない</b> —— リード面の外幅を同じ z で測れば、レールの実幅 ＝（外幅 − 窓幅）/ 2 が決まる。</p>
 <h2>R3a　窓の実開口の幅（内側ジョウ）　<span><b>4 点では符号が変わって決まらなかった</b>ので 9〜10 点。既測の列は 2026-09-23 のもので、<b>再現性の確かめにもなる</b></span></h2>
 <table class="tall"><colgroup><col style="width:11mm"><col style="width:17mm"><col style="width:16mm"><col><col style="width:16mm"><col></colgroup>
-<tr><th rowspan="2" class="num">z<br>[mm]</th><th rowspan="2" class="num">モデル</th><th colspan="2">MP#1　Jody Jazz GIANT 6☆（金属＋樹脂）</th><th colspan="2">MP#2　Lebayle Jazz Metal 8（金属）</th></tr><tr><th class="num">既測 09-23</th><th class="num">実測</th><th class="num">既測 09-23</th><th class="num">実測</th></tr>
+<tr><th rowspan="2" class="num">z<br>[mm]</th><th rowspan="2" class="num">モデル</th><th colspan="2">MP#1　Jody Jazz GIANT 6☆（Stealth Metal：アルマイト処理アルミ）</th><th colspan="2">MP#2　Lebayle Jazz Metal 8（金属）</th></tr><tr><th class="num">既測 09-23</th><th class="num">実測</th><th class="num">既測 09-23</th><th class="num">実測</th></tr>
 <tr><th class="num fill">3</th><td class="num">15.50</td><td class="num"></td><td class="fill"></td><td class="num"></td><td class="fill"></td></tr>
 <tr><th class="num fill">5</th><td class="num">16.07</td><td class="num">15.55</td><td class="fill"></td><td class="num">15.70</td><td class="fill"></td></tr>
 <tr><th class="num fill">8</th><td class="num">15.90</td><td class="num"></td><td class="fill"></td><td class="num"></td><td class="fill"></td></tr>
@@ -119,8 +119,8 @@ li { margin: 0.3mm 0; }
 <p class="note">窓幅の欄は R3a にある（R3a に無い z は 2 なので、その行だけ R3a の表に足して測る）。<b>レールの実幅はモデルの <span class="k">side_rail_width</span> とは別の量</b> —— あちらは窓の形の表に効く「つまみ」で、実幅は z で変わる（モデルは z=5 で 0.69、z=20 で 1.32。つまみは 1.10）。</p>
 <div class="foot"><b>当てる場所</b><ul><li><b>z はティップ端から。</b>ティップ端は硬いランドマークで位置決めできる（窓の前縁は 1mm 弱しかなくノギスが当たらない）。深さバーで z を出してテーブル面に印を付け、その位置で幅を読む。</li><li><b>窓幅は内側ジョウ</b>（窓は貫通した開口なので内測が入る）、<b>リード幅は外側ジョウ</b>。同じ z で読むこと —— 違う z の 2 つを引き算してもかかり代にならない。</li><li>節 D（光にかざす）は道具が要らない。<b>いちばん安い決着</b>なので、時間が無ければここだけでも埋める。</li></ul></div>
 </section>
-<section class="page"><div class="hdr"><h1>採寸シート — テナーサクソフォン<br><small>④ テーブルの実幅 / 届かなかった物 ／ 設計値の出所: テンプレート tenor 素 ／ 生成 2026-12-19 (2537282)</small></h1><div class="who">記入者 ______________　記入日 ____ / ____ / ____<br>ノギス ____________（分解能 ______ mm）</div></div>
-<h2>R4　テーブルの実幅（リガチャーが締める区間）　<span><b>3 サイズとも実測が 1 つも無い唯一の区間。</b>区間は窓の終端 41.9 〜 座の後端 79.0mm</span></h2>
+<section class="page"><div class="hdr"><h1>採寸シート — テナーサクソフォン<br><small>④ テーブルの実幅 / 届かなかった物 ／ 設計値の出所: テンプレート tenor 素 ／ 生成 2026-12-19 (5f72cdc)</small></h1><div class="who">記入者 ______________　記入日 ____ / ____ / ____<br>ノギス ____________（分解能 ______ mm）</div></div>
+<h2>R4　テーブルの実幅（リガチャーが締める区間）　<span><b>実測は Jody Jazz GIANT 6☆ だけで、基準個体ではない。</b>区間は窓の終端 41.9 〜 座の後端 79.0mm</span></h2>
 <table class="tall"><colgroup><col style="width:11mm"><col style="width:17mm"><col><col></colgroup>
 <tr><th class="num">z<br>[mm]</th><th class="num">モデル</th><th class="num">MP#1</th><th class="num">MP#2</th></tr>
 <tr><th class="num fill">43.0</th><td class="num">16.25</td><td class="fill"></td><td class="fill"></td></tr>
@@ -138,7 +138,7 @@ li { margin: 0.3mm 0; }
 <tr><th class="fill">フェイシング長<br><span class="k">facing_length</span></th><td class="note">隙間ゲージ。0.05mm の板が止まる位置</td><td class="num">27.50</td><td class="fill"></td><td class="fill"></td></tr>
 <tr><th class="fill">フェイシングカーブ<br><span class="k">facing_curve</span></th><td class="note">隙間ゲージ 10 枚。設計カーブの逆引き表は下の R5b に刷ってある</td><td class="num"></td><td class="fill"></td><td class="fill"></td></tr>
 <tr><th class="fill">ボア長<br><span class="k">bore_length</span></th><td class="note">ピンゲージか内側用デプス。デプスバーで段差を探る価値はある（導出値 57.5 の唯一の裏取り）</td><td class="num">57.50</td><td class="fill"></td><td class="fill"></td></tr>
-<tr><th class="fill">窓の終端より後ろの天井<br><span class="k">cavity_roof_beyond_window</span></th><td class="note">窓の終端より後ろは中が閉じている。両端（窓終端の天井とボア円）を実測して、あいだは自前の PCHIP で繋ぐ</td><td class="num"></td><td class="fill"></td><td class="fill"></td></tr>
+<tr><th class="fill">窓の終端より後ろの天井<br><span class="k">cavity_roof_beyond_window</span></th><td class="note">モデル（配布 3mf）では窓の終端より後ろ 8.1mm が閉じている。Jody には閉じた区間が無かった（ボアが窓の後縁まで来ている。2026-12-19 受領の R2 z=40・ボア長・所見）。個体ごとに確かめる</td><td class="num"></td><td class="fill"></td><td class="fill"></td></tr>
 </table>
 <p class="note"><b>「申告」と「実測」を別の列にしてある。</b>メーカーのフェイシングチャートや刻印は<b>測定ではない</b> ——過去に挿し込み量の目視の申告「3mm くらい」を測定として扱い、8 か所に見出しを立てたことがある（実測は 6.0mm ＝ 2 倍）。同じ表の実測列には入れない。</p>
 <h2>R5b　フェイシングカーブ（隙間ゲージが入ったら）　<span>ガラス平面をテーブルに当て、ティップ側から板を差して<b>止まった位置をティップから測る</b>。<b>この紙のまま測れるように刷っておく</b></span></h2>

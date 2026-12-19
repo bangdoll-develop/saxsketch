@@ -9262,14 +9262,19 @@ def test_the_table_width_is_the_only_claim_with_nothing_to_check_it():
     害があると決めている。テナーの既定はそこで +0.61mm はみ出すと言うが、実物の
     リード幅を測ったのは z≤30 まで、光にかざす試験が見ているのは窓の区間だけ、
     マウスピースのテーブル実幅は 3 サイズとも未測。**だから採寸シートの節 C が
-    要る。** ここでは (a) 正本がまだ空であること、(b) 測る点が帯の内側にあること、
+    要る。** ここでは (a) **基準個体の**値がまだ無いこと（テナーの Jody は
+    2026-12-19 に測ったが基準ではない —— 窓と同じく個体差として読む）、(b) 測る点が帯の内側にあること、
     (c) **モデルが 3 サイズで違うことを言っている**こと —— テナーだけ途中で符号が
     正へ変わり、ソプラノ・アルトは帯の中で終始負 —— を押さえる。
     """
     from saxsketch.instruments.saxophone.components import reed_profiles as rp
     from saxsketch.instruments.saxophone.components import reed_seat as rs
     ss, iv = _survey_sheet(), _inspection_values()
-    assert iv.TABLE_WIDTH_AT_Z == {}, "測ったら reed_seat の判定も上げること"
+    # 基準でない個体の値は入ってよい。**基準個体の値が入った日にここが落ちる** ——
+    # そのとき reed_seat の判定も上げること。
+    for size, d in iv.TABLE_WIDTH_AT_Z.items():
+        assert iv.MP_TEMPLATE_REF.get(size) not in d, (
+            f"{size}: 基準個体のテーブル実幅が入った。reed_seat の判定も上げること")
 
     sign = {}
     for size in ("soprano", "alto", "tenor"):
