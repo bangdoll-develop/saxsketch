@@ -391,6 +391,10 @@ WINDOW_WIDTH_REBASE: dict[str, dict[str, dict[float, float]]] = {
 #: z=3 の 0.09mm（分解能の 2 目盛り未満）。
 CALIPER_PAD_MM: float | None = 1.0
 
+#: そのノギスの分解能 [mm]（2026-12-19 の SK-M100）。**これより細かい差を「差」と
+#: 言わない**（`cad/inspection/README.md` の規則）。実測から値を起こすときの丸めもこれ。
+CALIPER_RESOLUTION_MM = 0.05
+
 #: 道具が無くて測れない量と、何があれば測れるか。**「未測」とは別の状態。**
 #: 空欄と未測が違うのと同じ理由で、これも書いておく（`survey_sheet.FOOT_MEASURE`）。
 UNREACHABLE: dict[str, str] = {
