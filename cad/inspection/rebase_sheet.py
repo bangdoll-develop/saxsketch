@@ -36,6 +36,7 @@
 from __future__ import annotations
 
 import argparse
+import html
 import sys
 from pathlib import Path
 
@@ -260,15 +261,23 @@ def page_ceiling(label: str, m: dict, src: str, mps: int, rev: str) -> str:
     z_lo = z_open + min(fr) * (z_we - z_open)
     z_hi = z_open + max(fr) * (z_we - z_open)
 
+    # 表の出所はテンプレートが選んでいる表で決まる（テナーは 2026-12-20 から Jody）。
+    prof = profiles.cavity_profile(m)
+    if m.get("cavity_profile", profiles.LEGACY_PROFILE) == profiles.LEGACY_PROFILE:
+        origin = ('配布 3mf のメッシュから起こしたもので、'
+                  '<b>いままで外部の相手が 1 つも無かった</b>'
+                  '（<span class="k">docs/print-inspection.md</span> §3 の'
+                  '「バッフル高さ ✕ 内部。届かない」は外れ）。')
+    else:
+        origin = (f'<b>{html.escape(prof.label)}</b> の実測から解いたもの'
+                  '（<span class="k">cad/inspection/jody_profile.py</span>）で、'
+                  'ここを測り直すと<b>再現の確かめ</b>になる。')
     o.append('<p class="claim"><b>なぜ測るか</b>　'
              '窓は貫通した開口なので、<b>テーブル面にデプスバーの基準パッドを渡して'
              '窓へ差し込めば、リードが触る面から天井までの深さが読める</b>。'
-             '内部空洞の天井の表（<span class="k">_CAVITY_C</span>）と'
+             '内部空洞の天井の表（<span class="k">profiles.cavity_profile(p).c</span>）と'
              f'<span class="k">baffle_height</span> {m["baffle_height"]:.2f} は'
-             '配布 3mf のメッシュから起こしたもので、'
-             '<b>いままで外部の相手が 1 つも無かった</b>'
-             '（<span class="k">docs/print-inspection.md</span> §3 の'
-             '「バッフル高さ ✕ 内部。届かない」は外れ）。</p>')
+             + origin + '</p>')
 
     o.append(f'<h2>R2　天井の深さ　<span>z はティップ端から。'
              f'<b>フェイシングの上（z &lt; {fl:.1f}）はパッド補正が要る区間</b>、'

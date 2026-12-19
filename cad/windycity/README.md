@@ -808,7 +808,10 @@ tenor WindyCity）。**「軸と径は別の比で縮む」がソプラノに続
 2 本ともノギスが当たらなかった。ただし独立に実測した 2 本で
 `bore_length / overall_length` が **soprano 0.5364 / tenor 0.5349** と **0.3% で一致**
 するので、全長から引ける。これは今回の副産物の新事実
-（`test_bore_length_is_the_same_fraction_of_overall_length`）。
+（当時の `test_bore_length_is_the_same_fraction_of_overall_length`）。
+**後に 2 つとも崩れた** —— アルトは窓の実測で上限へ下げ（2026-09-05）、テナーは
+基準を Jody へ移して 0.588 になった（2026-12-20。0.5349 は 3mf の 1 個体の値だった）。
+テストは `test_bore_length_is_not_a_fraction_of_overall_length` に改名してある。
 
 影響: in_tune 19.16 → **13.61**（胴が短い＝空洞が減るので浅く挿す）、
 感度 0.478 → 0.494 セント/mm、Tier1 残差 +0.51 → +0.01 セント、
@@ -1115,7 +1118,7 @@ wsl bash -lc "PYTHONPATH=. ~/mp_design/.venv/bin/python cad/windycity/sweep_cad.
 |---|---|---|
 | `window_length`（soprano） | **16 / 21** | 28.54mm で凍る（可動域 24〜44 の 76%） |
 | `window_length`（alto） | **6 / 21** | 38.67mm で凍る（4-C.5 当時は 7 / 21・37.92mm） |
-| `window_length`（tenor） | 0 / 21 | 全域が効く（凍る点 45.15mm は可動域の外） |
+| `window_length`（tenor） | **5 / 21** | 39.15mm で凍る（2026-12-20 に Jody へ移すまでは 0 / 21 ＝ 凍る点 45.15mm が可動域の外で全域が効いた） |
 | `reed_width`（3 サイズとも） | **21 / 21** | 下記（ソリッド上に存在しない量） |
 | 径・長さ・開き・ビークの 8 個 | 0 / 21 | 幾何と厳密一致 |
 

@@ -103,6 +103,10 @@ def main():
     for size in SIZES:
         path = os.path.join(_REPO, "saxsketch", "instruments", "saxophone",
                             "templates", size + ".json")
+        # テナーは 3mf のメッシュを重ねるので、3mf から起こした当時の値（基準 A）で
+        # 組む。テンプレートは 2026-12-20 に Jody の実測へ移った（tenor_base_a.json）
+        if size == "tenor":
+            path = os.path.join(_HERE, "tenor_base_a.json")
         with open(path, encoding="utf-8") as f:
             p = json.load(f)["mouthpiece"]
 

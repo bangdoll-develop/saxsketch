@@ -49,11 +49,17 @@ TOL = {"mean_dev": 0.30, "p95_dev": 0.80, "table_angle": 0.10,
 WINDOW_Z = (6.0, 38.0)
 
 
-def _load(size):
+#: 3mf のメッシュと突き合わせるテナーの値（基準 A）。テンプレートは 2026-12-20 に
+#: Jody の実測（基準 B）へ移ったので、**3mf から起こした当時の値を凍結した写し**を読む。
+BASE_A = _HERE / "tenor_base_a.json"
+
+
+def _load(size, base_a=False):
     desc = json.loads((_REPO / "saxsketch/instruments/saxophone/descriptor.json")
                       .read_text(encoding="utf-8"))
-    tpl = json.loads((_REPO / f"saxsketch/instruments/saxophone/templates/{size}.json")
-                     .read_text(encoding="utf-8"))
+    path = (BASE_A if base_a else
+            _REPO / f"saxsketch/instruments/saxophone/templates/{size}.json")
+    tpl = json.loads(path.read_text(encoding="utf-8"))
     return MouthpieceComponent(desc, tpl), tpl["mouthpiece"]
 
 
@@ -245,7 +251,7 @@ def _tip_arc_stats(mesh, p):
 
 def main():
     ref = meshdiff.load_mesh(str(REF_STL))
-    comp, p = _load("tenor")
+    comp, p = _load("tenor", base_a=True)
     t_poly = time.time()
     part = comp.build(p)
     t_poly = time.time() - t_poly
@@ -456,8 +462,7 @@ def main():
     #      負に出るのは**実物の窓 × 未実測の規格リード幅**の比較だから —— アルトで
     #      両方を測ると 16 組すべて正だった（2026-09-21、docs/reed-seat.md）。
     #      テナーのリードは未実測のままなので、並べるだけにする。
-    reed_p = json.loads((_REPO / "saxsketch/instruments/saxophone/templates/tenor.json")
-                        .read_text(encoding="utf-8"))["reed"]
+    reed_p = json.loads(BASE_A.read_text(encoding="utf-8"))["reed"]
     lines += ["## 窓の縁とリードの縁（かかり代）", "",
               "リードの半幅 − 窓の半開口。**負ならリードの縁が窓の上に浮く**"
               "（＝サイドレールに載らない）。相手は規格リード"

@@ -105,7 +105,8 @@ def test_missing_cone_derived_not_constant():
 #
 # なので Stage F からは**合う挿し込み量**を記録する（`IN_TUNE_INSERTION_MM`）。
 # セントは「テンプレートの `cork_depth` での値」として残すが、判定には使わない。
-TIER1_RESIDUAL_CENTS = {"soprano": -0.1, "alto": 0.0, "tenor": 0.3}
+# テナーの 0.3 → 0.0 は 2026-12-20 に Jody へ移したぶん（`cork_depth` を引き直した）。
+TIER1_RESIDUAL_CENTS = {"soprano": -0.1, "alto": 0.0, "tenor": 0.0}
 
 # 目標低音が鳴る挿し込み量 [mm]（`openwind_bridge.tuning_position`、TMM 固定）。
 # 3 サイズとも実用域の内側に入る。浅い側はフェルール＋コルクが噛む下限、深い側は
@@ -129,7 +130,11 @@ TIER1_RESIDUAL_CENTS = {"soprano": -0.1, "alto": 0.0, "tenor": 0.3}
 # ソプラノの 23.5 → **22.5** は 2026-09-22。窓がテンプレートの基準（刻印 4）より
 # 一様に 1.3mm 広かったので `side_rail_width` を 0.89 → 1.55 に直した。空洞が
 # 狭まったぶん浅く挿すことになる（`cork_depth` も同じだけ引き直した）。
-IN_TUNE_INSERTION_MM = {"soprano": 22.5, "alto": 14.4, "tenor": 20.9}
+# テナーの 20.9 → **14.2** は 2026-12-20。基準を Jody へ移して全長が 107.5 → 102.0 に
+# なった。**空洞の差ではない** —— 同じ 20.9mm で挿すと実効容積は基準 A 13.94 / Jody
+# 13.97cc で 0.2% しか違わない。胴が 5.5mm 短いぶん、同じ音に合わせるには浅く挿す。
+# （上の実用域とチューニング幅のテナーの値は基準 A のもの。）
+IN_TUNE_INSERTION_MM = {"soprano": 22.5, "alto": 14.4, "tenor": 14.2}
 
 # **その挿し込み量での**実効容積 / 欠損円錐（soprano +25 / alto +21 / tenor +26%）。
 # 0 ではないのがこの模型の要点で、マウスピースは代替する円錐より短いぶん太くて
@@ -146,7 +151,14 @@ IN_TUNE_INSERTION_MM = {"soprano": 22.5, "alto": 14.4, "tenor": 20.9}
 # 12.2 ポイント → 5.1 ポイントになる。**壊れたという結論は変わらない**（alto だけ
 # 21% を割る）が、**壊れ方の大きさは実測ではなくバグが決めていた**。
 # 帯は 0.15〜0.30 に戻す ―― 3 サイズとも入るので、そのほうが検知が細かい。
-IN_TUNE_VOLUME_RATIO = (0.15, 0.30)
+#
+# **2026-12-20 にテナーが +39.4% で帯を出た**（Jody へ移した）。これも空洞の差では
+# ない: 同じ挿し込み 20.9mm なら基準 A +25.7% / Jody +26.0%、同じ 14.18mm なら
+# +39.5% / +39.4%。**容積比は空洞ではなく挿し込み量を読んでいる**（全長が短い
+# マウスピースは浅く挿し、ネックが占めていた区間のボアが容積に入る）。
+# 独立な 2 指標と書いてきたが、実際は片方がもう片方の影だった。帯は 0.45 まで
+# 広げる —— 符号（マウスピースは代替する円錐より太くて釣り合う）は守る。
+IN_TUNE_VOLUME_RATIO = (0.15, 0.45)
 
 
 def _tier1(tid: str) -> dict:
@@ -313,25 +325,26 @@ def test_measured_stop_brings_tip_opening_back_into_the_verdict():
     assert rep["status"] in ("tight", "unreachable"), rep
 
 
-def test_bore_length_is_the_same_fraction_of_overall_length():
-    """ボア長が全長の一定割合であること（実測 2 本が根拠）。
+def test_bore_length_is_not_a_fraction_of_overall_length():
+    """ボア長は全長の一定割合では**ない**（3 サイズのうち 2 サイズが外れた）。
 
-    アルトのマウスピースは**ボア長を測れなかった**（円筒ボアの明確な終端が
-    見えない）。代わりに全長から導出しているが、その根拠は独立に実測した
-    2 本で割合が一致すること —— soprano 38.3/71.4 = 0.5364、
-    tenor 57.5/107.5 = 0.5349 で **0.3% 差**。
+    Stage I では、独立に実測した 2 本で割合が一致していた —— soprano
+    38.3/71.4 = 0.5364、tenor 57.5/107.5 = 0.5349 で **0.3% 差**。アルトは
+    ボア長を測れず（円筒ボアの明確な終端が見えない）、この割合で全長から導出した。
 
-    アルトの値はこの割合で作ってあるので、ここが落ちるときは
-    「全長だけ直してボア長を置き忘れた」か「実測 2 本の一致が崩れた」。
+    **テナーの 0.5349 は 3mf の 1 個体の値だった**（2026-12-20）。基準を Jody へ
+    移すと 0.588 —— 床側のボアの始まりは窓の後縁 40.0 ＋ 自前の遷移 2.0
+    （`cad/inspection/jody_profile.py`）で、天井側で測ったボア長 64.2 で割っても
+    0.629。残るのはソプラノ 1 本で、1 本の割合は法則ではない。
+    ここは「割合へ戻っていないこと」を固定する —— 戻ったなら、それは実測のほうを
+    落としたということ。
     """
     fracs = {tid: (_template_params("mouthpiece", tid)["bore_length"]
                    / _template_params("mouthpiece", tid)["overall_length"])
              for tid in SIZES}
-    # 独立に実測した 2 本が一致することがそもそもの根拠。
-    assert fracs["soprano"] == pytest.approx(fracs["tenor"], rel=0.01), fracs
-    for tid in ("soprano", "tenor"):
-        assert 0.53 < fracs[tid] < 0.54, (tid, fracs[tid])
-    # **アルトはもうこの規則から来ていない。** PHROX のティップ端→窓の後縁の実測
+    assert 0.53 < fracs["soprano"] < 0.54, fracs
+    assert fracs["tenor"] > 0.54, fracs              # Jody（2026-12-20）
+    # **アルトもこの規則から来ていない。** PHROX のティップ端→窓の後縁の実測
     # 39.4mm が、窓の後端とボアの始まりのあいだに要る 4.0mm と両立しなくなり、
     # bore_length を 49.05（＝この割合）から 48.30 へ下げた（2026-09-05、
     # docs/print-inspection.md §11.4）。**上限であって実測ではない**ので、
@@ -430,6 +443,9 @@ def test_fast_tuning_never_cries_unreachable_on_its_own():
     特異点を直して床が実物の深さへ戻ったら、46mm では推定が域内（22.08）に収まって
     ガードを踏まなくなった。**ガードが消えたのではなく、この設定が当たらなくなった
     だけ** —— 38mm 以下では今も踏む（掃引で確認）。
+
+    2026-12-20 にテナーが Jody へ移って、厳密解は 9.72 → **6.15mm**（基準 A では
+    今も 9.72）。ガードは同じ設定で踏んでいる（`method == "solved"`）。
     """
     from saxsketch.acoustics import openwind_bridge as ob
     p = dict(_template_params("mouthpiece", "tenor"), bore_length=38.0, cork_depth=32.0)
@@ -437,7 +453,7 @@ def test_fast_tuning_never_cries_unreachable_on_its_own():
     t = ob.tuning_position(p, si)
     assert t["method"] == "solved", t          # 域外に出かけたので解き直している
     assert t["reachable"], t
-    assert t["in_tune_mm"] == pytest.approx(9.72, abs=0.5), t
+    assert t["in_tune_mm"] == pytest.approx(6.15, abs=0.5), t
     # 本当に域外の形状は域外のまま返す（解き直しても救われない）。
     # 全長を下限 80.5mm まで詰めると零点が −6.15mm ＝ 実用域を**下に**外れる。
     # 両端のセントが同符号で挟めないので `method` は "linear" のまま
@@ -630,7 +646,10 @@ def test_window_length_says_when_it_stops_doing_anything():
 #: ぶら下がりなので、テンプレートを直すたびに散らばった散文だけが古くなる ——
 #: `window_length_effective` の docstring は 2 世代連続で腐った。ここが落ちたら
 #: 値を書き換えるだけでなく、下の `_WINDOW_FREEZE_DOCS` の 3 か所も直すこと。
-_WINDOW_FREEZE_MM = {"soprano": 28.54, "alto": 38.67, "tenor": 45.15}
+#: テナーの 45.15 → 39.15 は 2026-12-20（Jody）。窓の後縁 40.0 は実測、ボアの始まりは
+#: そこから自前の遷移 2.0 で、`chamber_to_bore_mm` も同じ 2.0 —— **既定がちょうど
+#: 凍る点に載る**（アルトと同じ。窓長を 1 目盛り上げても形は動かない）。
+_WINDOW_FREEZE_MM = {"soprano": 28.54, "alto": 38.67, "tenor": 39.15}
 
 #: 上の数字を散文で持っている場所。テストは中身までは見ない（読む人への地図）。
 _WINDOW_FREEZE_DOCS = (
@@ -675,7 +694,15 @@ def test_the_window_freeze_point_is_where_the_docs_say_it_is():
         live = min(freeze, spec.max) - spec.min
         assert live > 0.0, (tid, "帯が丸ごと死んでいる")
 
-    # アルトだけ、既定がちょうど天井に載っている（意図的）。
+    # テナー（Jody）も既定がちょうど天井に載っている。窓の後縁は実測、遷移の 2.0 は
+    # 自前で、`chamber_to_bore_mm` を遷移と同じ値にしたので両辺が並ぶ。
+    tenor = _template_params("mouthpiece", "tenor")
+    assert profiles.window_length_shortfall(tenor) == pytest.approx(0.0), "既定は届く"
+    assert profiles.window_length_effective(
+        dict(tenor, window_length=tenor["window_length"] + 0.5)) == pytest.approx(
+        tenor["window_length"], abs=1e-6), "1 目盛り上げても動かない"
+
+    # アルトも既定がちょうど天井に載っている（意図的）。
     alto = _template_params("mouthpiece", "alto")
     assert profiles.window_length_shortfall(alto) == pytest.approx(0.0), "既定は届く"
     up = dict(alto, window_length=alto["window_length"] + 0.5)
@@ -898,18 +925,32 @@ def test_chamber_to_bore_is_a_parameter_and_its_default_changes_nothing():
     この壁は「チェンバー→ボアの遷移区間を残す」という慣習で、**幾何の成立条件
     ではない**（成立条件は `cavity_layout_error` が別に見ている）。可動域を
     広げるために表へ出すが、既定 4.0 のままなら形は変わってはいけない。
+
+    **テナーの既定は 2026-12-20 から 2.0**（Jody。窓の後縁からボアの始まりまでは
+    閉じていて測れないので自前で繋いだ ——`jody.json` の `design`）。そうなると
+    「キーの無い古い設計はテンプレートの既定で埋まる」が嘘になる（古いテナーが
+    2.0 で組まれる）ので、`migrate_params` が当時の直値 4.0 を補う。
     """
     reg = get_registry().get("saxophone")
+    jody = json.loads((profiles._PROFILE_DIR / "jody.json").read_text(encoding="utf-8"))
+    legacy = profiles._CHAMBER_TO_BORE_DEFAULT_MM
     for tid in SIZES:
         comp = reg.make_component("mouthpiece", tid)
         spec = next(s for s in comp.param_specs() if s.key == "chamber_to_bore_mm")
         assert spec.limit_kind == "convention"
         p = _template_params("mouthpiece", tid)
-        assert p["chamber_to_bore_mm"] == pytest.approx(4.0), tid
-        # 明示しない古いプロジェクトでも同じ形になること（既定で埋まる）
+        want = (jody["design"]["transition_mm"] if p["cavity_profile"] == "jody"
+                else legacy)
+        assert p["chamber_to_bore_mm"] == pytest.approx(want), tid
+        # 明示しない古いプロジェクトは、つまみになる前の直値で組む
         bare = {k: v for k, v in p.items() if k != "chamber_to_bore_mm"}
+        migrated, notes = comp.migrate_params(bare)
+        assert migrated["chamber_to_bore_mm"] == legacy, tid
+        assert bool(notes) == (want != legacy), (tid, notes)   # 違うときだけ言う
+        if want != legacy:
+            continue
         st_a = profiles.cavity_stations(dict(p))
-        st_b = profiles.cavity_stations(dict(bare, chamber_to_bore_mm=4.0))
+        st_b = profiles.cavity_stations(migrated)
         assert len(st_a) == len(st_b), tid
         for a, b in zip(st_a, st_b):
             assert a["h"] == pytest.approx(b["h"], abs=1e-12), tid
@@ -1345,12 +1386,30 @@ def test_the_facing_walls_hold_up_as_geometry():
     ステーションの退化）を押さえる。**壁の数字を書き写すのではなく、
     壁で形が成立することを主張する** —— 数字を写すテストは、値を変えた
     ときに一緒に書き換わるだけで何も守らない。
+
+    先端の空洞の高さも数字ではなく関係で見る: **壁で窓の前縁が後ろへ動いても、
+    そこの高さは既定の空洞がその z で持っている高さを超えない**（＋0.2）。以前は
+    一律 1.6 で、Jody のテナー（2026-12-20）は天井が先端からすぐ上がる形なので
+    `tip_rail_width` 4.3 で窓が z=4.2 から始まると 2.02 —— **既定の空洞の z=4.2 の
+    高さそのもの**で、膨らんではいない。守りたいのは特異点で 0.60 → 4.44 に
+    跳ねた種類の壊れ方（`test_window_length_does_not_touch_the_tip`）。
     """
     reg = get_registry().get("saxophone")
     for tid in SIZES:
         comp = reg.make_component("mouthpiece", tid)
         base = {s.key: s.default for s in comp.param_specs()}
         specs = {s.key: s for s in comp.param_specs()}
+        st_def = profiles.cavity_stations(base)
+
+        def h_def(z):
+            """既定の空洞のその z での高さ（線形補間。先頭より手前は先頭の値）。"""
+            if z <= st_def[0]["z"]:
+                return st_def[0]["h"]
+            for a, b in zip(st_def, st_def[1:]):
+                if a["z"] <= z <= b["z"] and b["z"] > a["z"]:
+                    return a["h"] + (z - a["z"]) / (b["z"] - a["z"]) * (b["h"] - a["h"])
+            return st_def[-1]["h"]
+
         for key in _B1_FACING:
             spec = specs[key]
             lo, hi = spec.bounds()
@@ -1361,7 +1420,8 @@ def test_the_facing_walls_hold_up_as_geometry():
                 assert comp.params_error(p) is None, (tid, key, v)
                 st = profiles.cavity_stations(p)
                 assert len(st) > 20, (tid, key, v, len(st))
-                assert st[0]["h"] < 1.6, (tid, key, v, st[0]["h"])
+                assert st[0]["h"] <= h_def(st[0]["z"]) + 0.2, (
+                    tid, key, v, st[0]["z"], st[0]["h"], h_def(st[0]["z"]))
 
 
 def test_the_widened_facing_band_is_not_a_dead_band():
@@ -1643,9 +1703,10 @@ def test_the_bore_walls_are_relations_not_numbers():
     """**ボア 2 本の壁は他のパラメータとの関係で決まる（Phase B-3）。**
 
     - `bore_dia` 上 …… シャンクが残ること（`bore_dia` < `shank_dia`）
-    - `bore_length` 上 …… 窓が 2.0mm 残ること。止まる位置は 3 サイズとも
-      **ボアの始まり zb ＝ 6.2〜6.4mm** で揃い、`overall_length` を動かすと
-      壁も同じだけ動く。**`window_length` を動かしても動かない** ——
+    - `bore_length` 上 …… 窓が 2.0mm 残ること。止まる位置は**ボアの始まり
+      zb ＝ 窓の始まり ＋ 最低幅 2.0 ＋ `chamber_to_bore_mm`**（遷移 4.0 の
+      アルト・ソプラノと基準 A で 6.2〜6.4、2026-12-20 から遷移 2.0 の Jody の
+      テナーで 4.4）で、`overall_length` を動かすと壁も同じだけ動く。**`window_length` を動かしても動かない** ——
       窓の後端は既に `zb − chamber_to_bore_mm` で頭打ちなので、この向きで
       相手になるのは全長のほう。
 
@@ -1680,7 +1741,9 @@ def test_the_bore_walls_are_relations_not_numbers():
         # --- bore_length: 壁を決めているのは長さではなく zb
         t_def = top(comp, base)
         zb = round(base["overall_length"] - t_def, 2)
-        assert 6.0 <= zb <= 6.6, (tid, zb)
+        assert zb == pytest.approx(
+            profiles.window_start_z(base) + profiles._MIN_WINDOW_SPAN_MM
+            + base["chamber_to_bore_mm"], abs=0.15), (tid, zb)
         assert specs["bore_length"].hard_max <= t_def, tid      # 掛け金は内側
         short = specs["overall_length"].min
         t_short = top(comp, dict(base, overall_length=short))
@@ -2999,6 +3062,13 @@ def test_table_reaches_reed_heel():
         heel, longest = reference_check.reed_length_range(_size_info(tid))
         if not reference_check.reed_length_is_measured(_size_info(tid)):
             continue
+        if tid == "tenor" and "table_end" in _inspection_values().JODY_KNOWN_MISMATCH:
+            # **既知の外れ**（2026-12-20）: 全長は Jody の 102.0 にしたが、シャンク長と
+            # 肩の比が 3mf のままで、テーブル終端 76.9 が最短のリード 81.05 に届かない。
+            # 実物の Jody は踵の所見で 81.2〜82.6。モデルが届いたら、この分岐ごと
+            # 消して既知の外れからも外すこと（下の assert が落ちて知らせる）。
+            assert profiles.table_cut_end_z(p) < heel, tid
+            continue
         assert profiles.table_cut_end_z(p) > heel, tid
         # 踵の直前はフェイシングの持ち上がりがゼロ＝素のテーブル平面そのもの。
         # 比較先は `table_y`（座中央の 1 点）ではなく **その z のテーブル平面**。
@@ -3153,12 +3223,18 @@ def test_undersized_bore_is_rejected_not_excused():
 #: 動いて −0.8〜+0.1。**借り物の定数が入っているあいだは符号すら当てにならない。**
 #: 判定はこの等値では出さず、`reference_check` の 2 本（テーブル終端 vs 座の後端 /
 #: vs リード全長域）が持つ。後者はリード全長が実測のサイズでしか判定しない。
+#:
+#: テナーは 2026-12-20 に −3.7〜−2.0 → **−8.5〜−6.9**（Jody へ移した）。全長が 5.5mm
+#: 縮んだのに、最大径の位置を決めるシャンク長と肩の比は 3mf のままなので、座の後端
+#: （＝最大径）が 4.8mm 前へ来た。最大径の位置は Jody で未測
+#: （`JODY_KNOWN_MISMATCH["table_end"]`）。
 SEAT_MINUS_REED_MM = {"soprano": (-4.9, -1.2), "alto": (-2.50, 0.10),
-                      "tenor": (-3.68, -2.03)}
+                      "tenor": (-8.51, -6.86)}
 
 #: 最大径の位置（シャンク端から）[mm]。**ノギスでの実測**。
 #: soprano ヤナギサワ刻印4（2026-08-10）/ alto Wood Stone PHROX（2026-08-15）。
-#: テナーは基準の WindyCity を STEP から測ってあり、テンプレートがその値そのもの。
+#: テナーは基準 A（WindyCity の STEP）から測った値がシャンク長と肩の比に入っていて、
+#: 2026-12-20 に Jody へ移った後もそのまま —— **Jody では未測**。
 MAX_DIA_FROM_SHANK_MM = {"soprano": 14.3, "alto": 21.4}
 
 
@@ -3394,7 +3470,8 @@ def test_cavity_station_roles():
 #:
 #:   soprano  テーブル終端 60.0mm はケーン 59.1 を上回るが樹脂 62.0 に 2.0mm 足りない
 #:            （`SOPRANO_LONG_REED_OVERHANG_MM`）。長いリードの踵は実際にはみ出す。
-#:   tenor    (1) 基準機 WindyCity の最大径 30.8 が Jody Jazz Giant 6* の実測 30.0 を
+#:   tenor    （2026-12-20 に Jody へ移すまで。2 行とも「乖離」へ上がった ——`_MP_CARD_OFF`）
+#:            (1) 基準機 WindyCity の最大径 30.8 が Jody Jazz Giant 6* の実測 30.0 を
 #:            0.8 超える。アルトと違い**市販リガチャーで入るか確認していない**ので、
 #:            上限を 30.8 へ緩めずに「軽微」で残す（緩めると根拠が「自分の基準機が
 #:            そうだから」になり実物照合が循環する。descriptor の
@@ -3404,14 +3481,26 @@ def test_cavity_station_roles():
 #:            **実物の所見と向きが合う** —— Jody Jazz では 82.6 / 82.7 の 3 本の踵が
 #:            はみ出し、81.05 / 81.2 の 2 本はほぼはみ出さない
 #:            （`test_the_model_table_end_sits_inside_the_light_test_bracket`）。
-_MP_CARD_MINOR = {"soprano": ("リード全長域",), "tenor": ("最大径", "リード全長域")}
+_MP_CARD_MINOR = {"soprano": ("リード全長域",)}
+
+#: 照合カードで「乖離」が出る行（既知）。**テナーだけ**で、どちらも 2026-12-20 に
+#: Jody へ移して出た。上の旧テナーの 2 行が「軽微」から上がったもの。
+#:
+#:   (1) 最大径 31.2 が上限 30.0 を 1.2 超える。**ただし上限の根拠は同じ Jody を
+#:       08-16 に測った 30.0** で、12-19 の採寸シートは 31.2 —— 2 回の採寸が
+#:       1.2mm 食い違っている（descriptor の `ligature_max_dia_source`）。どちらが
+#:       正しいか測り直すまで、上限もテンプレートも動かさない。
+#:   (2) テーブル終端 76.9 がリード全長域 81.0〜82.7 に届かない。全長だけ Jody に
+#:       なってシャンク長が 3mf のまま（`JODY_KNOWN_MISMATCH["table_end"]`）。
+_MP_CARD_OFF = {"tenor": ("最大径", "リード全長域")}
 
 
 def test_reference_card_all_match():
-    """規格照合カードの「軽微」が想定の行に閉じ、乖離が 1 行も出ないこと。
+    """規格照合カードの「軽微」と「乖離」が想定の行に閉じること。
 
     **軽微はカードが仕事をしている状態で、消してはいけない**（理由は
-    `_MP_CARD_MINOR`）。マウスピース側はアルトだけ全行一致。リード側は 3 サイズとも
+    `_MP_CARD_MINOR`）。乖離は既知の 2 行（テナー。`_MP_CARD_OFF`）だけ。
+    マウスピース側はアルトだけ全行一致。リード側は 3 サイズとも
     「先端から 20mm の幅」1 行だけが軽微で、残りは一致。
     """
     reg = get_registry().get("saxophone")
@@ -3419,13 +3508,18 @@ def test_reference_card_all_match():
         mp = reg.make_component("mouthpiece", tid)
         cards = mp.simulate({s.key: s.default for s in mp.param_specs()})["cards"]
         card = next(c for c in cards if "照合" in c["title"])
-        assert not [r for r in card["rows"] if "乖離" in r[1]], (tid, card["rows"])
+        off = [r for r in card["rows"] if "乖離" in r[1]]
+        want_off = _MP_CARD_OFF.get(tid, ())
+        assert len(off) == len(want_off), (tid, card["rows"])
+        for label in want_off:
+            assert any(label in r[0] for r in off), (tid, label, card["rows"])
         minor = [r for r in card["rows"] if "軽微" in r[1]]
         want = _MP_CARD_MINOR.get(tid, ())
         assert len(minor) == len(want), (tid, card["rows"])
         for label in want:
             assert any(label in r[0] for r in minor), (tid, label, card["rows"])
-        assert card["status"] == ("warn" if want else "ok"), (tid, card["rows"])
+        assert card["status"] == (
+            "bad" if want_off else "warn" if want else "ok"), (tid, card["rows"])
 
         # リード側は**全長も先端幅も 3 サイズとも一致**（テンプレートはどれも実測の
         # 代表個体）。**外れるのは「先端から 20mm の幅」1 行だけ**で、これは
@@ -3705,6 +3799,7 @@ def test_reed_builds_for_all_templates():
         assert sim["kind"] == "reed" and sim["cards"]
         # 既定同士は適合しているはず（テンプレートの整合性テスト）。
         #
+        # **2026-12-20 に Jody へ移してテナーも合った。** 以下は基準 A の頃の記録:
         # **テナーだけは合っていない**（Phase 4-F で測って分かった）—— z=55.8 から
         # 帯の後端 79.0 まで 23mm、リードの縁がテーブルの外にある（最大 +0.61mm）。
         # **実物のリードを測っても消えなかった**（2026-09-23。踵幅 15.4 → 15.0 で
@@ -3714,13 +3809,13 @@ def test_reed_builds_for_all_templates():
         # リードの幅を測ったのも z≤30 まで。どちらを動かすかは MP のテーブル幅を
         # 測ってから決める（`docs/reed-seat.md` §「次に測る」）。
         # それまで「合っている」と言い張らずに、食い違いの中身を固定しておく。
+        #
+        # Jody では帯が z=57.1〜74.2 へ来て、締める区間は全部負（最大 −0.27）。
+        # テーブル実幅はモデルが Jody を再現していない（外形の表が 3mf のまま）が、
+        # **Jody の実幅で測っても z≤71 で負**（−0.11〜−0.26）なので向きは合っている
+        # （`test_the_table_width_is_the_only_claim_with_nothing_to_check_it` の (c)）。
         fit = next(c for c in sim["cards"] if c["title"] == "マウスピース適合")
-        if tid == "tenor":
-            assert fit["status"] == "warn"
-            assert "縁がテーブルの外" in fit["advice"]
-            assert "0.61mm" in fit["advice"]
-        else:
-            assert fit["status"] == "ok", fit["advice"]
+        assert fit["status"] == "ok", (tid, fit["advice"])
 
 
 def test_reed_sections_uniform_vertex_count():
@@ -4730,11 +4825,15 @@ def test_ligature_band_is_anchored_at_the_max_diameter():
     """
     from saxsketch.instruments.saxophone.components import ligature_profiles as lp
     reg = get_registry().get("saxophone")
+    # テナーの記録は 2 つ。旧 `seat_offset` 時代の記録は**基準 A（3mf）の形**での値で、
+    # 「測り方を変えても形は動かさない」はそちらで見る。2026-12-20 に Jody へ移した
+    # テンプレートでは最大径（＝座の後端）が 4.8mm 前へ来た（シャンク長が 3mf のまま）。
     recorded = {"soprano": (44.102722, 57.102722), "alto": (54.298507, 70.298507),
-                "tenor": (61.016681, 79.016681)}
-    for tid in SIZES:
-        comp = reg.make_component("ligature", tid)
-        m = _template_params("mouthpiece", tid)
+                "tenor": (56.187884, 74.187884), "tenor_base_a": (61.016681, 79.016681)}
+    cases = [(tid, tid, _template_params("mouthpiece", tid)) for tid in SIZES]
+    cases.append(("tenor_base_a", "tenor", _base_a_params()))
+    for tid, size, m in cases:
+        comp = reg.make_component("ligature", size)
         comp.set_refs({"mouthpiece": {"params": m}})
         base = {s.key: s.default for s in comp.param_specs()}
         assert base["seat_setback"] == 0.0          # 既定は最大径に密着
@@ -5555,21 +5654,30 @@ def test_mp_baffle_types_build_watertight(tmp_path):
         assert q["watertight"] and q["winding_consistent"], (name, q)
 
     # 段差はステーション間隔に依存しないよう、高さではなく**勾配**で見る。
-    def max_ceiling_slope(**kw):
-        win = [s for s in pf.cavity_stations(dict(base, **kw))
+    def max_ceiling_slope(p, **kw):
+        win = [s for s in pf.cavity_stations(dict(p, **kw))
                if s["role"] == "window"]
         c = [(s["z"], s["yc"] + s["h"] / 2.0) for s in win]
         return max((b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(c, c[1:]))
 
-    # 既定の step は実測どおりのなだらかな肩。段は rise を上げて初めて立つ。
-    s_flat = max_ceiling_slope(baffle_type="step")
-    s_sharp = max_ceiling_slope(baffle_type="step", baffle_step_rise=0.85)
+    # **型の性格は基準 A（3mf）の形で見る。** 「既定の step はなだらかな肩、段は
+    # rise を上げて初めて立つ」は棚（0.36）を持つ 3mf の天井の話で、2026-12-20 から
+    # テナーの既定になった Jody には当てはまらない（下）。
+    a_base = _base_a_params()
+    s_flat = max_ceiling_slope(a_base, baffle_type="step")
+    s_sharp = max_ceiling_slope(a_base, baffle_type="step", baffle_step_rise=0.85)
     assert s_sharp > 2.0, s_sharp                     # 準垂直の段差面
     assert s_sharp > 2.5 * s_flat, (s_sharp, s_flat)
-    # ストレートは棚の後ろが一定勾配＝勾配のばらつきが小さい（型の特徴）。
-    st = [s for s in pf.cavity_stations(dict(base, baffle_type="straight"))
-          if s["z"] > pf.baffle_plateau_end_z(dict(base, baffle_type="straight")) + 1.0
-          and s["z"] < pf.window_end_z(base)]
+    # **Jody は実測の段をもう持っている**（天井 z=38 の 14.0 から z=40 のボアの壁 19.2
+    # へ）。棚は無く（`baffle_plateau` は型の下限 0.10 で既定）、天井は先端から上がる。
+    assert max_ceiling_slope(base, baffle_type="step") > 2.0
+    # ストレートを Jody のビーク（13.0）で引くと外殻に当たる —— 黙らずに言うこと。
+    assert any("ビーク下の肉厚上限" in w
+               for w in pf.cavity_warnings(dict(base, baffle_type="straight")))
+    # ストレートは棚の後ろが一定勾配＝勾配のばらつきが小さい（型の特徴。基準 A で見る）。
+    st = [s for s in pf.cavity_stations(dict(a_base, baffle_type="straight"))
+          if s["z"] > pf.baffle_plateau_end_z(dict(a_base, baffle_type="straight")) + 1.0
+          and s["z"] < pf.window_end_z(a_base)]
     c = [(s["z"], s["yc"] + s["h"] / 2.0) for s in st]
     slopes = [(b[1] - a[1]) / (b[0] - a[0]) for a, b in zip(c, c[1:])]
     assert max(slopes) - min(slopes) < 0.05, slopes
@@ -5625,17 +5733,23 @@ def test_cavity_profile_old_projects_keep_the_table_they_were_made_with():
 
 
 def test_mp_baffle_step_default_is_the_measured_curve():
-    """既定（step / plateau 0.36 / rise 0）は実測 `_CAVITY_C` と厳密に一致する。
+    """既定（step / 棚の終わり ＝ 表の `flat` / rise 0）は表の C と厳密に一致する。
 
-    型の作り直しで**既定形状が動いていない**ことの担保。ここがずれると
-    `cad/windycity/verify_base.py` の全項目（気柱 18.686cc 等）が一斉に動く。
+    型の作り直しで**既定形状が動いていない**ことの担保。基準 A（3mf の表、棚 0.36）
+    がずれると `cad/windycity/verify_base.py` の全項目（気柱 18.686cc 等）が一斉に
+    動く。2026-12-20 からテナーの既定は Jody の表（棚 0.10）で、同じ恒等が要る ——
+    `jody_profile.py` は「既定で表そのものが出る」前提で天井を解いている。
     """
     from saxsketch.instruments.saxophone.components import profiles as pf
-    p = _template_params("mouthpiece", "tenor")
-    assert p["baffle_type"] == "step"          # テンプレート既定がステップ型
-    err = max(abs(pf._baffle_progress(p, i / 2000.0)
-                  - pf._pchip(pf._CAVITY_C, i / 2000.0)) for i in range(2001))
-    assert err < 1e-12, err
+    for p, key in ((_base_a_params(), "windycity"),
+                   (_template_params("mouthpiece", "tenor"), "jody")):
+        prof = pf.cavity_profile(p)
+        assert prof is pf.PROFILES[key], key
+        assert p["baffle_type"] == "step"          # テンプレート既定がステップ型
+        assert p["baffle_plateau"] == prof.flat and p["baffle_step_rise"] == 0.0, key
+        err = max(abs(pf._baffle_progress(p, i / 2000.0)
+                      - pf._pchip(prof.c, i / 2000.0)) for i in range(2001))
+        assert err < 1e-12, (key, err)
 
 
 def test_mp_baffle_plateau_clamped_per_type():
@@ -5703,9 +5817,12 @@ def test_mp_tier1_round_baseline():
     音響 Tier1 の校正が動いたということなので、意図した変更か必ず確認すること。
     18.7757 → 18.6862 は Stage C-1b（天井の横アーチとティップの管幅）で
     意図的に動かした分。実測 18.59 との差は 1.0% → 0.5% へ縮んでいる。
+
+    **校正の相手は 3mf なので基準 A で見る**（2026-12-20 にテンプレートは Jody へ
+    移った。Jody の内容積は 18.58cc だが実測が無く、校正にはならない）。
     """
     from saxsketch.instruments.saxophone.components import profiles as pf
-    p = _template_params("mouthpiece", "tenor")
+    p = _base_a_params()
     v = pf.cavity_volume_cc(p)
     assert v["total_cc"] == pytest.approx(18.6862, abs=2e-3)
     assert v["total_cc"] == pytest.approx(18.59, rel=0.02)   # 実測との一致
@@ -5895,7 +6012,9 @@ def test_openwind_first_peak_reasonable(alto):
 # ため: 全長 87.52（テナー実測 × リード規格長比 0.8141）→ **71.4（実測）**、
 # ボア長 46.81 → **38.3（実測）**、コーク挿入深さ 17.91（当て推量）→ 23.5
 # （目標音が鳴る挿し込み量）。alto/tenor は触っていないので動いていない。
-TIER2_RESIDUAL_CENTS = {"soprano": -2.1, "alto": 0.9, "tenor": 1.3}
+# テナーの +1.3 → −2.1 は 2026-12-20（Jody）。`cork_depth` は TMM の厳密解で引いた
+# 零点なので、ここに出るのは OpenWind と TMM の差（基準 A でも +1.3 あった）。
+TIER2_RESIDUAL_CENTS = {"soprano": -2.1, "alto": 0.9, "tenor": -2.1}
 
 
 def test_resonator_extension_replaces_missing_cone():
@@ -8015,16 +8134,23 @@ def test_mp_baffle_handles_span_and_activity():
 
 
 def test_mp_baffle_handle_drag_moves_the_roof():
-    """span の端まで動かすと天井が実際にその向きへ動く（ハンドルが効いている）。"""
+    """span の端まで動かすと天井が実際にその向きへ動く（ハンドルが効いている）。
+
+    **z 向きのハンドル（棚の終わり）は span の中点で見る。** ハンドル自身の z で
+    見ると、値が span の端にあるときは棚の内側を読むだけで何も動かない ——
+    2026-12-20 から既定の Jody は棚を持たず、`baffle_plateau` が型の下限 0.10 に
+    あるので、そこで見ると差 0（中点 z=16.8 では −2.59）。基準 A でも見る。
+    """
     from saxsketch.instruments.saxophone.components import profiles as pf
-    base = _template_params("mouthpiece", "tenor")
-    for bt, key in [("step", "baffle_step_rise"), ("curve", "baffle_curvature"),
-                    ("step", "baffle_plateau"), ("straight", "baffle_height")]:
-        p = dict(base, baffle_type=bt)
-        h = next(x for x in pf.baffle_handles(p) if x["key"] == key)
-        lo = pf.cavity_roof_y(dict(p, **{key: h["min"]}), h["z"])
-        hi = pf.cavity_roof_y(dict(p, **{key: h["max"]}), h["z"])
-        assert abs(hi - lo) > 0.3, (bt, key, lo, hi)
+    for base in (_template_params("mouthpiece", "tenor"), _base_a_params()):
+        for bt, key in [("step", "baffle_step_rise"), ("curve", "baffle_curvature"),
+                        ("step", "baffle_plateau"), ("straight", "baffle_height")]:
+            p = dict(base, baffle_type=bt)
+            h = next(x for x in pf.baffle_handles(p) if x["key"] == key)
+            z = 0.5 * (h["span"][0] + h["span"][1]) if h["axis"] == "z" else h["z"]
+            lo = pf.cavity_roof_y(dict(p, **{key: h["min"]}), z)
+            hi = pf.cavity_roof_y(dict(p, **{key: h["max"]}), z)
+            assert abs(hi - lo) > 0.3, (base["cavity_profile"], bt, key, lo, hi)
 
 
 def test_section_endpoint_and_preview_override():
@@ -8048,7 +8174,8 @@ def test_section_endpoint_and_preview_override():
                  if h["key"] == "baffle_plateau")["z"]
     assert moved > base_end + 5.0                      # プレビューは動いている
     # プロジェクトのパラメータは変わっていない
-    assert c.get("/api/project").json()["params"]["baffle_plateau"] == 0.36
+    assert (c.get("/api/project").json()["params"]["baffle_plateau"]
+            == _template_params("mouthpiece", "tenor")["baffle_plateau"])
     assert next(h for h in c.get("/api/section").json()["handles"]
                 if h["key"] == "baffle_plateau")["z"] == base_end
     # 断面を持たないコンポーネントは 404
@@ -8341,8 +8468,9 @@ def test_dimensions_report_the_frozen_window():
     """窓長は**実効値**を測り、スライダの指定と違えば併記すること。
 
     `window_end_z` は `bore_start_z − 4.0` 側でも頭打ちになるので、ソプラノは
-    可動域 24〜44mm のうち 28.5mm 以上が丸ごと死んでいる（アルトは 37.9mm 以上、
-    テナーは全域が効く）。図がスライダの値を書き写す実装だと、この帯で
+    可動域 24〜44mm のうち 28.5mm 以上が丸ごと死んでいる（アルトは 38.7mm 以上、
+    テナーは 2026-12-20 に Jody へ移って 39.15mm 以上。それまでは全域が効いた）。
+    凍る点の数字は `_WINDOW_FREEZE_MM` の 1 か所から引く。図がスライダの値を書き写す実装だと、この帯で
     **形と数字が食い違ったまま**になる。
     """
     # **アルトの天井は既定値そのものになった**（2026-09-05）。PHROX の窓の実測で
@@ -8350,7 +8478,6 @@ def test_dimensions_report_the_frozen_window():
     # 天井に載っている ＝ **スライダを 1 目盛り上げた瞬間からクランプ**。
     # 選択の副作用ではなく実測の帰結（bore_length を上限より下げれば余地は
     # 増えるが、その値には根拠が無い）。
-    frozen = {"soprano": 28.54, "alto": 38.67}
     for tid in SIZES:
         comp, base = _dim_component("mouthpiece", tid)
         d = next(x for x in comp.dimensions(base) if x["key"] == "window_length")
@@ -8360,11 +8487,8 @@ def test_dimensions_report_the_frozen_window():
         p = {**base, "window_length": 44.0}
         d = next(x for x in comp.dimensions(p) if x["key"] == "window_length")
         assert d["value"] == pytest.approx(profiles.window_length_effective(p))
-        if tid in frozen:
-            assert d["value"] == pytest.approx(frozen[tid], abs=0.01), tid
-            assert d["requested"] == 44.0, tid
-        else:
-            assert "requested" not in d, tid      # tenor は 44 まで本当に開く
+        assert d["value"] == pytest.approx(_WINDOW_FREEZE_MM[tid], abs=0.01), tid
+        assert d["requested"] == 44.0, tid
 
 
 def test_dimensions_report_the_effective_seat_setback():
@@ -8400,7 +8524,7 @@ def test_dimensions_are_not_nominal_values():
 
     `reed_width` はテーブルの幅ではない —— テーブルは平面カットなので実幅は
     半径とカット深さから決まり、**z によって変わる**（座中央で 13.98 / 15.14 /
-    14.66mm）。`reed_width` が決めているのは窓幅の公称値とリガチャーのタブ幅
+    16.23mm。テナーは 2026-12-20 に Jody へ移す前は 14.66）。`reed_width` が決めているのは窓幅の公称値とリガチャーのタブ幅
     だけで、マウスピースの面を 1 つも決めていない。
 
     **「同じ値の寸法線が無い」ではなく「動かしても 1 本も動かない」で見る。**
@@ -8408,7 +8532,7 @@ def test_dimensions_are_not_nominal_values():
     17.0 にしたら、ボア径 17.0（テノン 15.0 ＋ 2×コルク 1.1 − 締め代 0.2）と
     たまたま一致した。**偶然の一致と導出の一致は値では分けられない。**
     """
-    want = {"soprano": 13.9835, "alto": 15.1423, "tenor": 14.6565}
+    want = {"soprano": 13.9835, "alto": 15.1423, "tenor": 16.2342}
     for tid in SIZES:
         comp, p = _dim_component("mouthpiece", tid)
         dims = comp.dimensions(p)
@@ -8833,24 +8957,31 @@ def test_how_many_holes_fit_in_two_hands():
 #: **締める区間のはみ出しはテナーだけ残る**（+0.61、z=55.8〜79.0）。
 #: 全長が 78.0 → 82.7 になってテーブルカットの消える 81.59 を越えたので、
 #: 帯より後ろの参考値が弦の潰れる区間を拾って +7.51 になる（`beyond_table_mm` 1.11）。
+#: **2026-12-20 に Jody へ移して (+0.39, +0.61, +7.51) → (+0.14, −0.27, +7.57)。**
+#: 締める区間のはみ出しは消えた（帯が z=57.1〜74.2 へ来た）。窓のかかり代の最小点
+#: z=1.9 は窓幅を測っていない区間（実測は z=3 から。z=2 は外幅とレール幅からの延長）。
+#: 帯より後ろの参考値は、テーブル終端 76.9 が踵より手前にあるぶん
+#: （`JODY_KNOWN_MISMATCH["table_end"]`）。基準 A の値は 1 点デモ（下）が使う。
 _F_SEAT = {
     #          窓のかかり代 min   窓終端〜帯後端 はみ出し max   帯後端〜踵（参考）
     "soprano": (+0.12,            -0.54,                        +2.55),
     "alto":    (+0.58,            -0.22,                        +0.49),
-    "tenor":   (+0.39,            +0.61,                        +7.51),
+    "tenor":   (+0.14,            -0.27,                        +7.57),
 }
 
 #: ティップレール区間（窓より前）で出る**偽のはみ出し**の最大 [mm]。先端の面取りで
 #: 胴が細るぶんで、ここを判定に入れてはいけない理由そのもの。**サイズで 2 倍以上違う**
 #: （ソプラノは先端カーブが深く鼻が引っ込むので 0.40、アルトは 0.97）ので、
 #: 「3 サイズとも 0.9 以上」のような 1 つの数では書けない。
-_F_NOSE_OVER_MM = {"soprano": 0.40, "alto": 0.97, "tenor": 0.80}
+#: テナーの 0.80 → 0.66 は 2026-12-20（Jody へ移して外形パラメータ 5 つが変わり、
+#: 先端の胴の断面が変わった。外形の表そのものは 3mf のまま）。
+_F_NOSE_OVER_MM = {"soprano": 0.40, "alto": 0.97, "tenor": 0.66}
 
 
-def _seat(size):
+def _seat(size, m=None):
     from saxsketch.instruments.saxophone.components import ligature_profiles as lp
     from saxsketch.instruments.saxophone.components import reed_seat as rs
-    m = _template_params("mouthpiece", size)
+    m = _template_params("mouthpiece", size) if m is None else m
     r = _template_params("reed", size)
     lig = _template_params("ligature", size)
     return m, r, rs.seat_summary(m, r, lp.seat_range(m, lig)[1])
@@ -8905,6 +9036,8 @@ def test_the_reed_seat_is_measured_over_the_whole_length_not_at_one_point():
     `set_check` は帯の中央 1 点で幅を比べていた。その 1 点はテナーで
     「軽微」を返すが、実際は z=55.8 から帯の後端 79.0 まで **23mm ぜんぶ**
     リードの縁がテーブルの外にある（実物のリードを入れた 2026-09-23 でも残った）。
+    この例は**基準 A（3mf）のテナー**の形で、2026-12-20 に Jody へ移したテンプレート
+    ではもう出ない —— 1 点デモは基準 A で見る。
     """
     from saxsketch.instruments.saxophone.components import reed_seat as rs
     for size in SIZES:
@@ -8917,8 +9050,8 @@ def test_the_reed_seat_is_measured_over_the_whole_length_not_at_one_point():
         else:
             assert s["tail"]["mm"] == pytest.approx(want_tail, abs=0.05)
 
-    # テナー: 帯の中央 1 点は最悪点より 0.5mm 以上甘い（＝ 1 点では見えない）
-    m, r, s = _seat("tenor")
+    # 基準 A のテナー: 帯の中央 1 点は最悪点より甘い（＝ 1 点では見えない）
+    m, r, s = _seat("tenor", _base_a_params())
     band0, band1 = profiles.ligature_seat_range(m)
     from saxsketch.instruments.saxophone.components import reed_profiles as rp
     z_mid = (band0 + band1) / 2.0
@@ -9176,8 +9309,9 @@ def test_the_soprano_window_was_fit_to_its_base_mouthpiece():
 #: 実物が手元に無いので 2026-09-23 の採寸では測れなかった。
 TENOR_BASE_WINDOW_MM = {5.1: 16.00, 14.1: 14.90, 38.1: 11.40}
 
-#: 2026-09-23 に測った 2 本の窓の実開口 [mm]。**どちらも基準ではない**。
-#: 記録の正本は `cad/inspection/inspection_values.py` の `WINDOW_WIDTH_AT_Z["tenor"]`。
+#: 2026-09-23 に測った 2 本の窓の実開口 [mm]。当時は**どちらも基準ではなかった**
+#: （2026-12-20 から Jody が基準）。記録の正本は `cad/inspection/inspection_values.py`
+#: の `WINDOW_WIDTH_AT_Z["tenor"]`。
 TENOR_SURVEYED_WINDOW_MM = {
     "jody":     {5.0: 15.55, 10.0: 15.10, 20.0: 14.60, 30.0: 14.10},
     "lebayle8": {5.0: 15.70, 10.0: 15.00, 20.0: 14.40, 30.0: 13.50},
@@ -9198,20 +9332,32 @@ def _inspection_values():
     return mod
 
 
-def test_the_tenor_window_was_left_alone_because_its_reference_cannot_be_measured():
-    """**窓の法則を実物へ合わせてよいのは、相手が基準個体のときだけ**（2026-09-23）。
+def _base_a_params() -> dict:
+    """テナーの基準 A（配布 3mf から起こした当時の値）。`cad/windycity/tenor_base_a.json`。
 
-    ソプラノは比べた相手がテンプレートの校正基準そのもの（刻印 4）だったので
-    `side_rail_width` を 0.89 → 1.55 に動かせた。テナーで測れた 2 本はどちらも
-    基準ではない。モデルの法則は**基準 WindyCity の配布 3mf**と ±0.2mm で合って
-    いて、2 本との差は 3 倍以上あり、しかも z で符号が変わる＝一様なずれではない。
-    だから**法則の誤差ではなく個体差**として読む。
-
-    **これは「まだ測っていない」ではなく「測れない」** —— その基準は物として
-    存在しないので、あとから埋めることができない
-    （`inspection_values.MP_TEMPLATE_REF` の 1 か所）。
+    テンプレートは 2026-12-20 に Jody の実測へ移った。3mf と突き合わせる検査は
+    当時の値で組まないと意味が無いので、凍結した写しを読む。
     """
-    m = _template_params("mouthpiece", "tenor")
+    from saxsketch.core.schema import ParamSet
+    path = Path(__file__).resolve().parents[1] / "cad" / "windycity" / "tenor_base_a.json"
+    comp = get_registry().get("saxophone").make_component("mouthpiece", "tenor")
+    raw = json.loads(path.read_text(encoding="utf-8"))["mouthpiece"]
+    # 凍結した写しはその日の全キーを持つ。後から増えたキーが既定で埋まって形が
+    # 動かないよう、写しに無いキーが無いことを確かめる。
+    missing = {s.key for s in comp.param_specs()} - set(raw)
+    assert not missing, missing
+    return dict(ParamSet(comp.param_specs(), raw).values)
+
+
+def test_base_a_still_reproduces_the_3mf_window():
+    """基準 A（3mf から起こした表と当時の値）は、いまも 3mf の窓を ±0.2mm で再現する。
+
+    基準 A の表はアルト・ソプラノがまだ使っている。テナーのテンプレートが Jody へ
+    移っても、表そのものが 3mf を外れていないことはここで押さえる。09-23 の 2 本
+    との差は 3 倍以上で z で符号が変わる ——**当時はこれを個体差として読み、窓を
+    直さなかった**（基準が物として無く、ノギスで測り直せなかったから）。
+    """
+    m = _base_a_params()
     assert m["side_rail_width"] == pytest.approx(1.1)
     with profiles.params_scope(m):
         base = [2.0 * profiles.window_open_half_width(m, z) - w
@@ -9219,16 +9365,81 @@ def test_the_tenor_window_was_left_alone_because_its_reference_cannot_be_measure
         surveyed = {k: [2.0 * profiles.window_open_half_width(m, z) - w
                         for z, w in v.items()]
                     for k, v in TENOR_SURVEYED_WINDOW_MM.items()}
+        assert profiles.cavity_profile(m) is profiles.PROFILES["windycity"]
     assert max(abs(d) for d in base) < 0.2, base
     for k, dev in surveyed.items():
         assert max(abs(d) for d in dev) > 3.0 * max(abs(d) for d in base), (k, dev)
         assert min(dev) < 0.0 < max(dev), (k, dev)
-
-    iv = _inspection_values()
-    assert iv.MP_TEMPLATE_REF["tenor"] is None
-    assert iv.MP_TEMPLATE_REF["soprano"] == "hr4"
     # 実測の正本とテストの写しが一致している（数字を 2 か所で持っていない）
-    assert iv.WINDOW_WIDTH_AT_Z["tenor"] == TENOR_SURVEYED_WINDOW_MM
+    assert _inspection_values().WINDOW_WIDTH_AT_Z["tenor"] == TENOR_SURVEYED_WINDOW_MM
+
+
+def test_the_tenor_template_reproduces_its_reference_jody():
+    """**テナーの既定は Jody の実測を分解能の内で再現する**（便 3b、2026-12-20）。
+
+    窓幅 9 点・天井の深さ 9 点・外形 5 つ・窓の後縁を、`inspection_values.py` から
+    読んで突き合わせる（写さない）。表は `cad/inspection/jody_profile.py` が解いた
+    もので、テンプレートの値は同じ生成器が表と組で書いた —— 片方だけ手で直すと
+    ここが落ちる。
+
+    再現していない量（外幅・テーブル実幅）は `JODY_KNOWN_MISMATCH` に理由付きで
+    載っていて、ここでは見ない（`test_the_table_width_...` が見張る）。
+    """
+    iv = _inspection_values()
+    assert iv.MP_TEMPLATE_REF["tenor"] == "jody"
+    assert iv.MP_TEMPLATE_REF["soprano"] == "hr4"
+    res, pad = iv.CALIPER_RESOLUTION_MM, iv.CALIPER_PAD_MM
+    m = _template_params("mouthpiece", "tenor")
+    bulk = iv.MP_BULK["tenor"]["jody"]
+    for k in ("overall_length", "body_dia", "shank_dia", "bore_dia", "beak_height"):
+        assert m[k] == bulk[k], k
+    # 生成器が書いたテンプレートと表が組になっている
+    gen = json.loads((Path(profiles.__file__).resolve().parent.parent
+                      / "cavity_profiles" / "jody.json").read_text(encoding="utf-8"))
+    for k, v in gen["template"].items():
+        assert m[k] == v, (k, m[k], v)
+    with profiles.params_scope(m):
+        assert profiles.cavity_profile(m) is profiles.PROFILES["jody"]
+        assert profiles.window_end_z(m) == pytest.approx(bulk["tip_to_window_rear"])
+        assert profiles.window_length_shortfall(m) == 0.0
+        win = {z: 2.0 * profiles.window_open_half_width(m, z) - w
+               for z, w in iv.WINDOW_WIDTH_REBASE["tenor"]["jody"].items()}
+        roof = {}
+        for z, r in iv.CEILING_DEPTH_AT_Z["tenor"]["jody"].items():
+            lift = profiles.cut_top_y(m, max(z - 0.5 * pad, 0.0))
+            roof[z] = profiles.cavity_roof_y(m, z) - lift - r
+        # 09-23 の Jody（別の日・別の紙）も 1 目盛りで合う
+        old = [2.0 * profiles.window_open_half_width(m, z) - w
+               for z, w in iv.WINDOW_WIDTH_AT_Z["tenor"]["jody"].items()]
+    assert max(abs(d) for d in win.values()) < res, win
+    rear = bulk["tip_to_window_rear"]
+    assert max(abs(d) for z, d in roof.items() if z < rear) < res, roof
+    # 窓の後縁の読みはボアの壁。テーブル平面（傾き 4.18° は 3mf のまま）を介すので
+    # 2 目盛りまで許す（z の位置決め 1.4mm のずれで 0.1mm 動く傾き）
+    assert all(abs(d) < 3 * res for z, d in roof.items() if z >= rear), roof
+    assert max(abs(d) for d in old) <= res + 1e-9, old
+
+
+def test_cavity_profile_tables_are_well_formed():
+    """登録済みの表はどれも、法則が前提にしている形をしている。
+
+    W は正、C は 0→1 の単調、D は `d_zero` で 0 を横切って窓の終端を作る、
+    `rail_weight` はボアで 0。**生成器が解いた表（Jody）も同じ前提に乗る**ことの確認。
+    """
+    for key, prof in profiles.PROFILES.items():
+        for tab in (prof.w, prof.c, prof.d, prof.rail_weight):
+            xs = [x for x, _ in tab]
+            assert xs == sorted(xs) and len(set(xs)) == len(xs), key
+            assert xs[0] >= 0.0 and xs[-1] == 1.0, key
+        assert all(y > 0.0 for _, y in prof.w), key
+        cs = [y for _, y in prof.c]
+        assert cs[0] == 0.0 and cs[-1] == 1.0, key
+        assert all(b >= a for a, b in zip(cs, cs[1:])), key
+        assert profiles._pchip(prof.d, prof.d_zero) == pytest.approx(0.0, abs=1e-9), key
+        assert profiles._pchip(prof.d, 0.0) > 0.0 > profiles._pchip(prof.d, 1.0), key
+        assert prof.rail_weight[-1][1] == 0.0, key
+        lo, hi = profiles._PLATEAU_RANGE["step"]
+        assert lo <= prof.flat <= hi, key
 
 
 def _survey_sheet():
@@ -9255,7 +9466,7 @@ def test_the_survey_sheet_asks_for_widths_only_where_a_jaw_fits():
     内側にあることを見る（短いソプラノが黙って 0 行になるのがいちばん困る）。
     """
     ss = _survey_sheet()
-    seen = {}
+    seen, spans = {}, {}
     for size in ("soprano", "alto", "tenor"):
         m = _template_params("mouthpiece", size)
         with profiles.params_scope(m):
@@ -9265,9 +9476,14 @@ def test_the_survey_sheet_asks_for_widths_only_where_a_jaw_fits():
         assert len(zs) >= 6, (size, zs)          # 4 点では足りないのが出発点
         assert all(lo < z < hi for z in zs), (size, zs, lo, hi)
         assert zs == sorted(set(zs)), (size, zs)
-        seen[size] = zs
+        seen[size], spans[size] = zs, hi - lo
     # 窓が長いサイズほど行が多い。**同じ候補表から出ている**ことの確認でもある。
-    assert len(seen["soprano"]) < len(seen["alto"]) < len(seen["tenor"]), seen
+    # 広義で見る: テナーは 2026-12-20 に Jody へ移って窓がアルトと 0.6mm 差になり、
+    # 候補の間隔より小さいので同じ 8 行になった。
+    order = sorted(seen, key=spans.get)
+    counts = [len(seen[s]) for s in order]
+    assert counts == sorted(counts), (seen, spans)
+    assert len(seen["soprano"]) < len(seen["tenor"]), seen
 
 
 def test_the_sheet_never_asks_for_the_same_width_twice():
@@ -9297,19 +9513,31 @@ def test_the_table_width_is_the_only_claim_with_nothing_to_check_it():
     害があると決めている。テナーの既定はそこで +0.61mm はみ出すと言うが、実物の
     リード幅を測ったのは z≤30 まで、光にかざす試験が見ているのは窓の区間だけ、
     マウスピースのテーブル実幅は 3 サイズとも未測。**だから採寸シートの節 C が
-    要る。** ここでは (a) **基準個体の**値がまだ無いこと（テナーの Jody は
-    2026-12-19 に測ったが基準ではない —— 窓と同じく個体差として読む）、(b) 測る点が帯の内側にあること、
-    (c) **モデルが 3 サイズで違うことを言っている**こと —— テナーだけ途中で符号が
-    正へ変わり、ソプラノ・アルトは帯の中で終始負 —— を押さえる。
+    要る。** ここでは (a) 基準個体の値が入っていても**モデルがまだ再現していない**
+    こと（テナーの Jody。2026-12-20 から基準だが外形の表が 3mf のまま）、(b) 測る点が
+    帯の内側にあること、(c) **モデルが 3 サイズとも帯の中で終始負を言う**こと ——
+    を押さえる。(c) は 2026-12-20 に変わった: 旧テナー（基準 A）だけは途中で正へ
+    変わっていた（最大 +0.61 @ z=79.0）。Jody へ移ると帯が z=40〜74 になって負に
+    転じ（最大 −0.27）、**Jody の実幅とテンプレートのリードでも z≤71 で負**
+    （−0.11〜−0.26。z=78 の +0.06 は帯の外）と向きが合う。
     """
     from saxsketch.instruments.saxophone.components import reed_profiles as rp
     from saxsketch.instruments.saxophone.components import reed_seat as rs
     ss, iv = _survey_sheet(), _inspection_values()
-    # 基準でない個体の値は入ってよい。**基準個体の値が入った日にここが落ちる** ——
-    # そのとき reed_seat の判定も上げること。
+    # 基準個体の値はテナーの Jody だけ入った（2026-12-20 から基準）。ただし**モデルが
+    # まだ再現していない**ので判定へは上げない。**再現した日にここが落ちる** ——
+    # そのとき reed_seat の判定を上げ、`JODY_KNOWN_MISMATCH` から外すこと。
     for size, d in iv.TABLE_WIDTH_AT_Z.items():
-        assert iv.MP_TEMPLATE_REF.get(size) not in d, (
-            f"{size}: 基準個体のテーブル実幅が入った。reed_seat の判定も上げること")
+        ref = iv.MP_TEMPLATE_REF.get(size)
+        if ref not in d:
+            continue
+        m = _template_params("mouthpiece", size)
+        with profiles.params_scope(m):
+            dev = [profiles.table_flat_width(m, z) - w for z, w in d[ref].items()]
+        assert max(abs(x) for x in dev) > iv.CALIPER_RESOLUTION_MM, (
+            f"{size}: モデルが基準個体のテーブル実幅を再現した。"
+            "reed_seat の判定を上げ、JODY_KNOWN_MISMATCH から外すこと", dev)
+        assert "table_width" in iv.JODY_KNOWN_MISMATCH, size
 
     sign = {}
     for size in ("soprano", "alto", "tenor"):
@@ -9322,8 +9550,7 @@ def test_the_table_width_is_the_only_claim_with_nothing_to_check_it():
         assert len(zs) == ss.TABLE_Z_COUNT, (size, zs)
         assert all(lo < z < hi for z in zs), (size, zs, lo, hi)
         sign[size] = (over[0], over[-1])
-    assert sign["tenor"][0] < 0.0 < sign["tenor"][-1], sign      # 途中で外へ出る
-    assert max(sign["soprano"]) < 0.0 and max(sign["alto"]) < 0.0, sign
+    assert all(max(v) < 0.0 for v in sign.values()), sign
 
 
 def test_the_reed_seat_report_survives_a_z_measured_on_only_one_side(capsys):
@@ -9346,14 +9573,15 @@ def test_every_calibration_reference_is_an_individual_we_can_measure():
     """**基準は「手元にあって測り直せる個体」**（2026-09-23）。
 
     `MP_TEMPLATE_REF` に載る値は `MP_SURVEY` で採寸した個体の名前でなければ
-    ならない。テナーが `None` なのは測り忘れではなく、基準 WindyCity が配布 3mf で
-    **物が存在しない**から —— あとから測って埋めることはできない。
+    ならない。テナーは 2026-12-19 まで `None` だった —— 測り忘れではなく、旧基準
+    WindyCity が配布 3mf で**物が存在しなかった**から。手元の Jody を新しい基準に
+    据えて（2026-12-20）、3 サイズとも測り直せる個体になった。
     """
     iv = _inspection_values()
     assert set(iv.MP_TEMPLATE_REF) == set(iv.MP_SURVEY)
     for size, key in iv.MP_TEMPLATE_REF.items():
         assert key is None or key in iv.MP_SURVEY[size], (size, key)
-    assert iv.MP_TEMPLATE_REF["tenor"] is None
+    assert iv.MP_TEMPLATE_REF["tenor"] == "jody"
 
 
 def test_the_model_table_end_sits_inside_the_light_test_bracket():
@@ -9363,14 +9591,22 @@ def test_the_model_table_end_sits_inside_the_light_test_bracket():
     テナーにはその実測が無い。代わりに「リードの踵がはみ出すか」の所見が挟む ——
     Jody Jazz では全長 81.05 / 81.2 の 2 本が「ほとんどはみ出さない」、82.6 / 82.7 の
     3 本が「はみ出す」。**全長の順と所見の順が一致している**ことも合わせて見る。
+
+    **2026-12-20 に挟まれなくなった。** 基準 A（3mf）の 81.59 は所見の間にあったが、
+    Jody へ移したテンプレートは 76.89 —— 所見の相手そのもの（Jody）を基準にした
+    のに外れたのは、全長だけ Jody にしてシャンク長が 3mf のままだから
+    （`JODY_KNOWN_MISMATCH["table_end"]`）。モデルが所見の間へ戻ったら、下の
+    既知の外れの 3 行を消して上の形へ戻すこと。
     """
-    m = _template_params("mouthpiece", "tenor")
     iv = _inspection_values()
     lengths = {r["id"]: r["reed_length"] for r in iv.REED_SURVEY["tenor"]}
     flush, over = ("#1", "#3"), ("#2", "#4", "#5")          # Jody Jazz の所見
-    assert max(lengths[i] for i in flush) < min(lengths[i] for i in over)
-    end = profiles.table_cut_end_z(m)
-    assert max(lengths[i] for i in flush) < end < min(lengths[i] for i in over), end
+    lo, hi = max(lengths[i] for i in flush), min(lengths[i] for i in over)
+    assert lo < hi
+    assert lo < profiles.table_cut_end_z(_base_a_params()) < hi
+    end = profiles.table_cut_end_z(_template_params("mouthpiece", "tenor"))
+    assert "table_end" in iv.JODY_KNOWN_MISMATCH
+    assert end < lo, end
 
 
 def test_the_mp_tip_contour_was_read_at_the_wrong_reed_width():
@@ -9393,7 +9629,9 @@ def test_the_mp_tip_contour_was_read_at_the_wrong_reed_width():
     borrowed = {"soprano": 12.9, "alto": 13.4, "tenor": 14.8}
     straddles = {"alto", "tenor"}
     for size, rows in _measured_reed_outlines().items():
-        m = _template_params("mouthpiece", size)
+        # テナーの話は基準 A（3mf）の形のもの。Jody へ移した後は下で別に見る。
+        m = (_base_a_params() if size == "tenor"
+             else _template_params("mouthpiece", size))
         with profiles.params_scope(m):
             z0 = profiles.tip_contour_z(m, 0.0)
             res = [profiles.tip_contour_z(m, tw / 2.0) - z0 - z
@@ -9408,6 +9646,17 @@ def test_the_mp_tip_contour_was_read_at_the_wrong_reed_width():
             assert max(res) < 0.0 and min(res) > -0.7, (size, res)
         # x を直すだけで 0.8〜2.3mm 説明が付く
         assert min(r - o for r, o in zip(res, old_res)) > 0.8, (size, res, old_res)
+    # **Jody へ移したテナー（2026-12-20）はソプラノの側へ回った**: 実物の 5 本のどれ
+    # よりも浅い（−0.42〜−0.95）。輪郭は胴の外形とリード面から決まり、外形の表は
+    # 3mf のまま（`JODY_KNOWN_MISMATCH["face_width"]` と同じ根）。原因は切り分けて
+    # いないので、判定の分岐は動かさない。
+    m = _template_params("mouthpiece", "tenor")
+    with profiles.params_scope(m):
+        z0 = profiles.tip_contour_z(m, 0.0)
+        res = [profiles.tip_contour_z(m, tw / 2.0) - z0 - z
+               for tw, _, _, z in _measured_reed_outlines()["tenor"]]
+    assert max(res) < 0.0, res
+    assert "face_width" in _inspection_values().JODY_KNOWN_MISMATCH
     # 判定の分岐は動いていない（MP 側は 3 サイズとも未実測のまま）
     from saxsketch.instruments.saxophone.components import reference_check
     for size in SIZES:

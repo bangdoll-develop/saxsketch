@@ -372,18 +372,19 @@ def _specs(t: dict) -> list[ParamSpec]:
         f("cork_depth", "コーク挿入深さ", "ボア", "mm", 12.0, 32.0, 1.0,
           "ネックの標準挿入量。音程チェックの基準位置",
           kind="convention",
-          src="寸法ではなくチューニング量（3 サイズの導出値 14.4〜23.5 を覆う帯）"),
+          src="寸法ではなくチューニング量（3 サイズの導出値 14.2〜22.5 を覆う帯）"),
         # --- ウィンドウ ---
         # **上限は広げない。** 掃引で soprano / alto は 44mm から先が死に帯だと
         # 出た（`window_end_z` が `bore_start_z − chamber_to_bore_mm` で頭打ち。
-        # tenor だけ 45.15mm まで生きている）。壁ではなく**別のパラメータの
+        # tenor は基準 A の頃 45.15mm まで生きていた）。壁ではなく**別のパラメータの
         # 影**なので、伸ばしたいときに動かす相手は `chamber_to_bore_mm` の側 ——
         # そちらを表に出したのでこの死に帯は初めて開けられるようになった。
         # **ただし「44 から先」は帯の外の話で、実際は帯の内側で既に凍る** ——
-        # 凍る点は soprano 28.54 / alto 38.67 / tenor 45.15mm。soprano は帯の
-        # 23% しか生きておらず、**アルトは既定 38.67 がちょうど凍る点に載って
-        # いる**（9/05 の `bore_length` 実測の帰結。`docs/print-inspection.md`）
-        # ので、既定から上げるぶんは 1 目盛りも効かない。この 3 つの数字は
+        # 凍る点は soprano 28.54 / alto 38.67 / tenor 39.15mm。soprano は帯の
+        # 23% しか生きておらず、**アルトとテナーは既定がちょうど凍る点に載って
+        # いる**（アルトは 9/05 の `bore_length` 実測の帰結 ——`docs/print-inspection.md`。
+        # テナーは 2026-12-20 に Jody へ移して、実測の窓の後縁 40.0 と自前の遷移 2.0
+        # の帰結）ので、既定から上げるぶんは 1 目盛りも効かない。この 3 つの数字は
         # `test_the_window_freeze_point_is_where_the_docs_say_it_is` が持つ。
         # 下は 4.0mm まで 3 サイズともソリッド 1 個（3.5 も通る）。
         f("window_length", "ウィンドウ長", "ウィンドウ", "mm", 24.0, 44.0, 0.5,
@@ -743,9 +744,24 @@ class MouthpieceComponent(Component):
         欠けたキーをテンプレートの既定で埋めるので、テンプレートが別の個体の表へ
         移ると、古い設計の空洞が理由も無く別の形になる。テンプレートの既定と
         違う値を補ったときだけ 1 行返す（同じなら形は動かないので黙ってよい）。
+
+        **`chamber_to_bore_mm` も同じ穴を持つ。** つまみになる前は 3 サイズとも
+        コードの直値 4.0 で組まれていたので、キーの無い設計には 4.0 を補う ——
+        テナーのテンプレートは 2026-12-20 に Jody の 2.0 へ移ったので、補わないと
+        古いテナーの窓の頭打ちが 2mm 後ろへずれる。
         """
         v = dict(values)
         notes: list[str] = []
+        if "chamber_to_bore_mm" not in v:
+            legacy_gap = profiles._CHAMBER_TO_BORE_DEFAULT_MM
+            v["chamber_to_bore_mm"] = legacy_gap
+            tmpl_gap = self.template["mouthpiece"].get("chamber_to_bore_mm", legacy_gap)
+            if tmpl_gap != legacy_gap:
+                notes.append(i18n.t(
+                    "この設計は「チェンバー→ボアの遷移」がつまみになる前のものなので、"
+                    "当時の固定値 {legacy}mm で組みます（テンプレートの既定は "
+                    "{template}mm）。",
+                    legacy=f"{legacy_gap:.1f}", template=f"{tmpl_gap:.1f}"))
         if "cavity_profile" not in v:
             v["cavity_profile"] = profiles.LEGACY_PROFILE
             if self.template["mouthpiece"].get("cavity_profile") != profiles.LEGACY_PROFILE:

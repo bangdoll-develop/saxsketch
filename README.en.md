@@ -89,7 +89,11 @@ transfer-matrix solver is used and impedance still works.
   non-commercial clause means for this project are in [NOTICE](NOTICE) and
   [cad/windycity/ATTRIBUTION.md](cad/windycity/ATTRIBUTION.md). The model files
   themselves are not in this repository; five plotted figures derived from the
-  mesh are marked CC BY-NC-SA rather than Apache-2.0.
+  mesh are marked CC BY-NC-SA rather than Apache-2.0. **The tenor's cavity
+  (window and ceiling) and five outline dimensions were moved to measurements of
+  a mouthpiece we own on 2026-12-20**; the facing, the outline tables, the alto
+  and soprano cavities and a few other constants still come from that model —
+  the inventory is in the same ATTRIBUTION.md.
 - Third-party software is listed in [THIRD-PARTY.md](THIRD-PARTY.md).
 - Product and brand names are trademarks of their respective owners, used only
   to identify the specimens that were measured. No affiliation or endorsement.

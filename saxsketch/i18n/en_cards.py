@@ -596,6 +596,12 @@ MESSAGES.update({
         "\"{legacy}\", the table it was made with. The template now defaults to a "
         "different table (switch it under \"Cavity reference\" in the advanced "
         "settings).",
+    "この設計は「チェンバー→ボアの遷移」がつまみになる前のものなので、"
+    "当時の固定値 {legacy}mm で組みます（テンプレートの既定は "
+    "{template}mm）。":
+        "This design predates the \"chamber-to-bore transition\" control, so it "
+        "is built with the fixed {legacy} mm used at the time (the template now "
+        "defaults to {template} mm).",
     "旧の圧力プレート設定（{was}）を接触形状「{contact_labels}」×{count} へ"
     "移しました。接触の頂点はリード背面（カマボコ）に沿うので、体積と"
     "部品表が変わります。":
@@ -1651,7 +1657,7 @@ MESSAGES.update({
     "（descriptor の reed_length_range_mm）。**長短の向きは材質から決まり"
     "ません** —— ソプラノは樹脂が 2.9mm 長く、アルトは樹脂どうしで 2.6mm "
     "違い（レジェール 70.2／FIBRACELL 72.8）、ケーン 3 本はその間の "
-    "71.1〜71.2。実測が 1 本も無いサイズ（いまはテナー）では、テーブル終端との"
+    "71.1〜71.2。実測が 1 本も無いサイズでは、テーブル終端との"
     "比較は判定せず参考値として並べます。ソプラノのテーブル終端はモデル "
     "60.0mm に対し実物が 60.2mm（実測、2026-08-13）で、ここで出る「軽微」は"
     "モデルの粗さではなく**実物の性質**です —— 長いリード（レジェール "
@@ -1659,12 +1665,12 @@ MESSAGES.update({
     "受けられる径**であって、実測した市販マウスピースの最大径そのものでは"
     "ありません （アルトの上限 29.0 に対し Meyer G 6 の実測は 28.0。29.0 の"
     "根拠は「29.1 の Wood Stone PHROX が Meyer 向けリガチャーに実際に適合する」"
-    "ほうです）。テナーの基準機 WindyCity 30.8 は上限を 0.8 超えますが、"
-    "**市販リガチャーで確認できません** —— この基準は物ではなく配布 3mf "
-    "なので、リガチャーを嵌めてみる相手が存在しないからです。アルトのような"
-    "適合実績は永久に付かないので「軽微」のまま残してあります。決着させるなら"
-    "手元の個体（Jody Jazz GIANT 30.0 は上限の内側）で測り直して、そちらを"
-    "基準に取り込んでください。":
+    "ほうです）。テナーの基準（2026-12-20 から手元の Jody Jazz GIANT 6☆）"
+    "は最大径 31.2（12-19 の採寸）で上限を 1.2 超えます。ただし上限 30.0 は"
+    "**同じ個体を 08-16 に測った 30.0** から置いたもので、**2 回の採寸が "
+    "1.2mm 食い違っています**。どちらが正しいか確かめるまで、この行は"
+    "判定より食い違いの知らせとして読んでください（31.2 が正しければ、"
+    "上限の根拠ごと見直します）。":
         "Overall length, body diameter and chamber are not checked: no "
         "maker publishes them. Reed length moves with brand, cut and "
         "material, so it is held as a range rather than one figure (the "
@@ -1672,8 +1678,8 @@ MESSAGES.update({
         "you which way it goes** — on soprano the synthetic is 2.9 mm "
         "longer, on alto two synthetics differ by 2.6 mm (Légère 70.2, "
         "FIBRACELL 72.8) and three cane reeds sit between them at "
-        "71.1–71.2. On a size with no measurements at all (currently "
-        "tenor), the comparison against the end of the table is listed for "
+        "71.1–71.2. On a size with no measurements at all, the comparison "
+        "against the end of the table is listed for "
         "reference and no verdict is given. On soprano the end of the table "
         "is 60.0 mm in the model against 60.2 mm measured (2026-08-13), so "
         "a \"minor\" here is **a property of the real thing**, not "
@@ -1683,13 +1689,12 @@ MESSAGES.update({
         "diameter of any mouthpiece measured (against alto's limit of 29.0, "
         "a Meyer G 6 measures 28.0; the 29.0 comes instead from a 29.1 Wood "
         "Stone PHROX actually fitting a Meyer-sized ligature). The tenor "
-        "reference, a WindyCity at 30.8, is 0.8 over the limit, but "
-        "**that cannot be checked against a real ligature** — this "
-        "reference is a distributed 3mf rather than an object, so there is "
-        "nothing to try a ligature on. It can never gain the kind of "
-        "fitting record alto has, so it is left as \"minor\". To settle it, "
-        "measure a mouthpiece you own (a Jody Jazz GIANT at 30.0 is inside "
-        "the limit) and bring that in as the reference.",
+        "reference (since 2026-12-20, a Jody Jazz GIANT 6☆ we own) measures "
+        "31.2 at its widest (survey of 12-19), 1.2 over the limit. But the "
+        "30.0 limit was set from **the same mouthpiece measured at 30.0 on "
+        "08-16**, so **the two surveys disagree by 1.2 mm**. Until that is "
+        "checked, read this row as a notice of the disagreement rather than "
+        "a verdict (if 31.2 is right, the basis of the limit gets revisited).",
     "規格リードとの照合": "Checked against the standard reed",
     "規格から外すと市販リガチャー・マウスピースに合わなくなります。"
     "厚みプロファイルは規格が無いため照合対象外。**幅のテーパーはモデルが"

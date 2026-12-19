@@ -107,6 +107,37 @@ NC 条項があるので、**この基準に依存したまま有償化はでき
   形の誤りだった場合は「表をサイズごとに分けるか」も同時に決まる。
 - 取り直したら、このフォルダは歴史記述へ退避し、**上の 5 枚は撮り直して差し替える**。
 
+### 2026-12-20: テナーの空洞と外形 5 つを Jody へ移した（便 3a・3b）
+
+**形の誤りだった。** 2026-12-19 に受け取った Jody の実測（窓幅 9 点・天井の深さ 10 点・
+外形 7 点）では、窓幅の差は z で符号を変え、天井は `baffle_height` 1 本では説明
+できなかった（z≥20 は可動域の外）。そこで空洞の表を**個体ごと**に持つ器
+（`profiles.PROFILES`、パラメータ `cavity_profile`）を作り、テナーの表を Jody の
+実測から解いた（`cad/inspection/jody_profile.py` → `cavity_profiles/jody.json`）。
+テナーの既定は窓幅 9 点・天井 9 点を分解能 0.05mm の内で再現する
+（`test_the_tenor_template_reproduces_its_reference_jody`）。**3mf の表は読んでいない。**
+3mf から起こした当時の値は `tenor_base_a.json` に凍結し、3mf と突き合わせる検品
+（`verify_base.py`・`build_base.py`）とテストはそれで組む。
+
+**それでも NC はまだ切れない。** 3mf 由来で残っているものの棚卸し:
+
+| 項目 | 場所 | テナー | アルト・ソプラノ | 取り直す道 |
+|---|---|---|---|---|
+| 空洞の表 W・C・D（と `d_zero`・`flat`・`rail_ref`・`rail_weight`） | `profiles.PROFILES` | **Jody** | 3mf（基準 A。ボア半径を掛けて当てている） | 同じ紙（`rebase_sheet.py --size`）で PHROX / 刻印 4 を測る |
+| 外形パラメータ 5 つ（全長・最大径・シャンク端面径・ボア径・ビーク高さ）と窓の後縁 | `templates/tenor.json` | **Jody** | — | （済） |
+| 外形の表（胴の膨らみ・肩）`_BODY_PROFILE`・`_SHOULDER_PROFILE` | `profiles.py`（大域） | 3mf | 3mf | z ごとの外径をノギスで。いま外幅は 0.6〜1.1、テーブル実幅は 0.4〜0.8 合っていない（`inspection_values.JODY_KNOWN_MISMATCH`） |
+| テーブル傾斜 `table_angle` 4.18 | `templates/*.json` | 3mf | 3mf | テーブル面の高さを z 2 点で（ノギスで届く） |
+| シャンク長 17.5・肩の比 0.139（＝最大径とテーブル終端の位置） | `templates/tenor.json` | 3mf | 最大径の位置はノギスの実測（刻印 4・PHROX） | テーブル終端と最大径の位置（シャンク端から）をノギスで。いまテーブル終端が 76.9 で、Jody の踵の所見 81.2〜82.6 から 4.3mm 以上外れている（`JODY_KNOWN_MISMATCH["table_end"]`） |
+| フェイシング（ティップ開き・フェイシング長・カーブ）、`tip_rail_width`・`tip_rail_thickness`・`tip_chamfer` | `templates/*.json` | 3mf | 3mf | **隙間ゲージ**（残りの門） |
+| 断面の族 `_SECTION_NX/NY`、天井の横アーチ `_TOP_ARCH` | `profiles.py`（大域） | 3mf | 3mf | 窓から天井の深さを x をずらして測る（アーチのサグ） |
+| `_TIP_GAP_FREE_RATIO`（ティップの天井とバッフルの基準を揃える比） | `profiles.py`（大域） | 3mf | 3mf | Jody ではもう揃っていない（ティップの天井と z=3 から解いた `baffle_height` が別の高さ）。自前の約束へ置き換えられる |
+| 上の 5 枚の図 | このフォルダ | 3mf | — | 撮り直し |
+
+**測れていない区間は自前で決めた**（`jody_profile.DESIGN`）: 窓の後縁からボアまでの
+閉じた区間 2.0mm、天井の段の幅 1.0mm（z=38〜39。z=39 を測れば決まる）、窓の区間の
+床の落とし込み 1/10、z=30 より後ろの空洞の幅（ボア半径まで直線）。どれも 3mf の写し
+ではなく、こちらの構成物である。
+
 **どこまで手が届くか（2026-11-08 に測った）。** 記入用紙は
 `cad/inspection/rebase_sheet.py`。
 
