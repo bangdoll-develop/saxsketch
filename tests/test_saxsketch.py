@@ -9965,3 +9965,95 @@ def test_binding_outside_loopback_needs_an_explicit_opt_in(monkeypatch):
     with pytest.raises(SystemExit) as got:
         appmod.main()
     assert got.value.code == 1
+
+
+# ------------------------------------------------------------------ 基準の取り直し（便 2a）
+
+
+def _rebase_sheet():
+    """`cad/inspection/rebase_sheet.py` を読み込む（`_survey_sheet` と同じ直読み）。"""
+    import importlib.util
+    path = (Path(__file__).resolve().parents[1] / "cad" / "inspection"
+            / "rebase_sheet.py")
+    spec = importlib.util.spec_from_file_location("rebase_sheet_under_test", path)
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    return mod
+
+
+@pytest.mark.parametrize("size", SIZES)
+def test_the_ceiling_a_depth_bar_reads_solves_back_to_the_baffle(size):
+    """**紙に刷る量と逆算器が同じ量を指している。**
+
+    窓から読む天井の深さは**リードが触る面**（`cut_top_y`）からの深さだが、
+    `_baffle_from_ceiling` が待っているのは**テーブル平面**（`table_plane_y`）
+    からの高さで、フェイシングの上ではこの 2 つは別の面。差は `facing_rise` で、
+    テナー既定の z=3 では 2.10mm ＝ 測る量そのもの（0.54mm）の 4 倍ある。
+
+    **逆算器の旧名は `_roof_above_face`、doc も「リード面から」と書いていた。**
+    名前のとおりにデプスバーの読みを渡すと、既定テナーの 2.60 が z=5 で 4.37 に
+    なり、z=3 では「可動域で説明できない」として落ちる。ノギス経路は
+    `baffle_from_caliper_depth` を通すこと —— この往復がそれを固定する。
+    """
+    from saxsketch.instruments.saxophone.components import measure
+    inst = get_registry().get("saxophone")
+    m = dict(inst.templates[size]["mouthpiece"])
+    rb = _rebase_sheet()
+
+    with profiles.params_scope(m):
+        zs = rb.ceiling_z_grid(m)
+        assert len(zs) >= 5
+        for z in zs:
+            depth = measure.caliper_ceiling_depth(m, z)
+            assert depth > 0.0, f"z={z} で天井がリード面より下にある"
+            got = measure.baffle_from_caliper_depth(m, z, depth)
+            assert got is not None, f"z={z} の設計値が可動域で説明できない"
+            assert got == pytest.approx(m["baffle_height"], abs=1e-3)
+
+        # パッドが z-2 の面を基準にしてしまった読みも、パッド長を渡せば戻る。
+        for z in zs:
+            rocked = (profiles.cavity_roof_y(m, z)
+                      - profiles.cut_top_y(m, max(z - 2.0, 0.0)))
+            got = measure.baffle_from_caliper_depth(m, z, rocked, pad_mm=4.0)
+            assert got == pytest.approx(m["baffle_height"], abs=1e-3)
+
+
+def test_the_rebase_sheet_prints_the_law_not_copied_numbers():
+    """**紙の数字は手で写さない**（`cad/inspection/README.md` の規則）。
+
+    設計値は `profiles` / `measure`、感度域は `measure.BAFFLE_FIT_FRACS`、
+    z の格子は `survey_sheet` の法則から出ていること。ここが切れると、
+    設計を変えても紙だけ古い値のまま刷られる。
+    """
+    from saxsketch.instruments.saxophone.components import measure
+    rb, ss = _rebase_sheet(), _survey_sheet()
+    inst = get_registry().get("saxophone")
+    m = dict(inst.templates["tenor"]["mouthpiece"])
+
+    # 天井の格子は窓の格子 ＋ 終端寄りの 1 点
+    with profiles.params_scope(m):
+        zs = rb.ceiling_z_grid(m)
+        assert zs[: len(ss.z_grid(m))] == list(ss.z_grid(m))
+        assert zs[-1] < profiles.window_end_z(m)
+
+        # 隙間ゲージの表はティップ開きより薄い板だけ、ティップへ向かって単調
+        rows = rb.feeler_rows(m)
+        assert rows and all(g < m["tip_opening"] for g, _ in rows)
+        dists = [d for _, d in rows]
+        assert dists == sorted(dists, reverse=True)
+        assert max(dists) < m["facing_length"]
+
+    doc = rb.build(["tenor"], None, 2, "testrev")
+    assert doc.count(ss.PAGE_OPEN) == 4
+    # 感度域の帯は逆算器と同じ分数から出ている
+    zo, zw = profiles.window_open_z(m), profiles.window_end_z(m)
+    fr = measure.BAFFLE_FIT_FRACS
+    lo = zo + min(fr) * (zw - zo)
+    hi = zo + max(fr) * (zw - zo)
+    assert f"z={lo:.0f}〜{hi:.0f}" in doc
+    # 設計値が紙に出ている（窓の後縁・テーブル実幅・天井）
+    assert f"{profiles.window_end_z(m):.2f}" in doc
+    assert f"{measure.caliper_ceiling_depth(m, 10.0):.2f}" in doc
+    # 既測の参照列は実測の正本から引いている（紙に写していない）
+    iv = _inspection_values()
+    assert f'{iv.WINDOW_WIDTH_AT_Z["tenor"]["jody"][5.0]:.2f}' in doc

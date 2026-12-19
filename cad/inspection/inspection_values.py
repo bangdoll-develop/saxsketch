@@ -292,6 +292,58 @@ REED_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {
 #: （窓のかかり代を `reed_tip_width_is_measured` で分岐させたのと同じ形）。
 TABLE_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {}
 
+# ---- 基準の取り直し（便 2a）。紙は `rebase_sheet.py`、測るのは Jody ＋ Lebayle 8。
+#
+# テナーのテンプレートは**配布 3mf** から起こしてあり、物が無いのでノギスを当て
+# 直せない（`MP_TEMPLATE_REF["tenor"] is None` は未着手ではなく確認不能）。
+# CC BY-NC-SA の NC が生きているので有償化できず、決着させる道は
+# **手元の Jody Jazz GIANT 6☆ を新しい基準に据えること**1 つだけ。
+# 下の 4 つが埋まると、リード面・窓・天井・外形が Jody 由来になる。
+# **残るのはティップ開き・フェイシング長・フェイシングカーブ**（隙間ゲージが無い。
+# `UNREACHABLE` を見ること）。
+
+#: マウスピースの外形バルク [mm]。`MEASURED` と同じ構造だが、相手が印刷品/PHROX では
+#: なく `MP_SURVEY[size]` のキーなのでサイズ別に持つ。**組で入れる**（§0）。
+#: `shank_dia` と `bore_length` は `survey_targets` の欄に無いので台帳どまり
+#: （`bore_length` 57.5 はそもそも導出値で、実測が 1 つも無い）。
+MP_BULK: dict[str, dict[str, dict[str, float]]] = {}
+
+#: 窓から読んだ天井の深さ [mm]。**リードが触る面から天井（バッフル〜チェンバー）まで。**
+#: z はティップ端から、点は `rebase_sheet.ceiling_z_grid`。
+#:
+#: **これが `_CAVITY_C` と `baffle_height` に付く最初の外部の相手。**
+#: `docs/print-inspection.md` §3 が「バッフル高さ ✕ 内部。届かない」と書いていたのは
+#: 外れで、窓は貫通した開口なのでデプスバーが入る（§5.4）。
+#: 逆算は `measure.baffle_from_caliper_depth(p, z, 読み, CALIPER_PAD_MM[...])` ——
+#: **`_baffle_from_ceiling` に直接渡さないこと**（あちらはテーブル平面基準で、
+#: 既定テナーの 2.60 が z=5 で 4.37 になる）。
+#: **`None` が返る z があれば、それは `baffle_height` ではなく `_CAVITY_C` の形の話。**
+CEILING_DEPTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {}
+
+#: リード面の外幅 [mm]（外側ジョウ。リードが載る面の端から端）。z はティップ端から。
+#: **窓幅だけでは「レールが太い」と「空洞が狭い」を分けられない** ——
+#: レールの実幅 =（外幅 − 窓幅）/ 2 がここで決まる。
+#: z=1〜3 の外幅はマウスピースのティップ輪郭そのもの。
+FACE_WIDTH_AT_Z: dict[str, dict[str, dict[float, float]]] = {}
+
+#: デプスバーの基準パッドの軸方向長さ [mm]（個体ではなく**ノギスの**寸法）。
+#: フェイシングは凸なのでパッドはティップ側の縁で当たって傾く。補正は
+#: `baffle_from_caliper_depth` が `pad_mm` で受ける ——
+#: **`baffle_height` の感度域がちょうどフェイシングの上にある**ので、
+#: ここが空のままだと天井から バッフルを決められない。
+CALIPER_PAD_MM: float | None = None
+
+#: 道具が無くて測れない量と、何があれば測れるか。**「未測」とは別の状態。**
+#: 空欄と未測が違うのと同じ理由で、これも書いておく（`survey_sheet.FOOT_MEASURE`）。
+UNREACHABLE: dict[str, str] = {
+    "tip_opening": "隙間ゲージ（シックネスゲージ）。ガラス板＋段差測定なら ±0.1mm 級の代用",
+    "facing_length": "隙間ゲージ。0.05mm の板が止まる位置",
+    "facing_curve": "隙間ゲージ 10 枚。設計カーブの逆引き表は下の R5b に刷ってある",
+    "bore_length": "ピンゲージか内側用デプス。デプスバーで段差を探る価値はある（導出値 57.5 の唯一の裏取り）",
+    "cavity_roof_beyond_window": "窓の終端より後ろは中が閉じている。"
+                                 "両端（窓終端の天井とボア円）を実測して、あいだは自前の PCHIP で繋ぐ",
+}
+
 #: リードを載せて光にかざす。○ ＝ 縁がサイドレールの上（光が漏れない）。
 #: **3 サイズとも 10 組すべて ○。** 所見（実測者の記述の要約）:
 #: アルト —— PHROX は左右ともリードの外にサイドレールが見える。Lebayle はリード幅と

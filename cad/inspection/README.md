@@ -9,6 +9,7 @@
 |---|---|
 | `inspection_values.py` | 採寸表の設計値・判定帯・**実測との判定**、フェイシングカーブ表、ビーク高さの測り方（精度要求）とバッフル天井に当たる下限、**対テナー比の散らばり**、ウィンドウ長の上限、**ティップ端→窓の後縁と、そこから派生するティップレール幅**、**`bore_length` と合う挿し込み量**、**実測形状どうしの Δin_tune と「その差を作れるつまみがあるか」の全域掃引**、**実測の挿し込み位置と実用域**、**音別の感度**、篏合と音響の予測値、質量 |
 | `analyze_recording.py` | 録音（`.m4a` など）から **F0 と倍音比** |
+| `rebase_sheet.py` | **記入用紙（基準の取り直し）**。狙いが `survey_sheet.py` と別で、相手は**マウスピースそのもの** —— 外形を 1 点ずつ／**窓から天井の深さ**（デプスバー。`_CAVITY_C` と `baffle_height` に付く最初の外部の相手）／窓幅とリード面の外幅／テーブルの実幅／**届かなかった物の宣言**。1 サイズ 4 ページ、既定はテナーだけ |
 | `survey_sheet.py` | **記入用紙**（印刷用 HTML）。リードの採寸 9 欄（採寸フォームと同じ欄・同じ並び）、**同じ z での窓幅とリード幅**（10 点まで）、**テーブルの実幅**（リガチャーが締める区間。3 サイズとも未実測）、**リードを載せて光にかざす ○×**。1 サイズ 3 ページ ＋ マウスピースの外形を刷るサイズは 4 ページ |
 
 ```bash
@@ -27,6 +28,14 @@
 ```bash
 wsl bash -lc "PYTHONPATH=. ~/mp_design/.venv/bin/python cad/inspection/survey_sheet.py"
 ```
+
+```bash
+wsl bash -lc "PYTHONPATH=. ~/mp_design/.venv/bin/python cad/inspection/rebase_sheet.py"
+```
+
+`rebase_sheet.py` は `survey_sheet.py` を import して CSS・見出し・脚注・z の格子・
+判定帯を使い回す（**しきい値も法則も 2 か所に置かない**）。だから
+`survey_sheet.py` の測る場所を変えると、こちらの紙も一緒に動く。
 
 **用紙の数字も手で写さない。** 設計値は registry、判定帯は `inspection_values.bands()`
 （＝`Component.survey_card` と同じ式）、窓幅とリード幅の予測は

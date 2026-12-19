@@ -52,37 +52,91 @@ UNMEASURABLE = {
 _BAFFLE_RANGE = (0.0, 5.0)
 #: この幅だけ天井が動かない z では baffle を解かない [mm]。
 _BAFFLE_MIN_SPAN = 0.3
+#: `baffle_height` を天井から解くときに使う z（窓スパン内の分数）。
+#: **前寄りの 3 点**なのは、後ろでは天井がボアに達していてバッフルが効かないから。
+#: 採寸シート（`cad/inspection/rebase_sheet.py`）も同じ定数を読んで
+#: 「この行がバッフルの感度域」と刷る —— 紙と解く側で別の帯を言わないため。
+BAFFLE_FIT_FRACS = (0.15, 0.30, 0.45)
 
 
-def _roof_above_face(p: dict, z: float, hb: float) -> float:
-    """`baffle_height=hb` としたときの、**リード面から測った**空洞天井の高さ [mm]。"""
+def _roof_above_table(p: dict, z: float, hb: float) -> float:
+    """`baffle_height=hb` としたときの、**テーブル平面から測った**空洞天井の高さ [mm]。
+
+    基準は `table_plane_y`、すなわち**平坦なテーブル平面をフェイシング区間へ延長した
+    面**で、リードが実際に触る面（`cut_top_y` ＝ 平面 ＋ `facing_rise`）ではない。
+    フェイシングの上ではこの 2 つは別の面で、差は `facing_rise(z)` ——
+    テナー既定の z=3 では 2.10mm で、測る量そのもの（0.54mm）の 4 倍ある。
+
+    **旧名は `_roof_above_face` で doc も「リード面から」と書いていたが、実体は
+    ずっとこちら**だった。メッシュ経路（`estimate_params`）は自分でテーブル平面を
+    当てて（`ty`）から渡すので内部では整合していたが、名前に従ってノギスの
+    デプスバーの読みを入れると、既定テナーの 2.60 が z=5 で 4.37・z=3 では
+    「可動域で説明できない」として記録される。ノギス経路は
+    `baffle_from_caliper_depth` を通すこと。
+    """
     q = dict(p, baffle_height=hb)
     return profiles.cavity_roof_y(q, z) - profiles.table_plane_y(q, z)
 
 
-def _baffle_from_ceiling(p: dict, z: float, roof_above_face: float) -> float | None:
-    """リード面から測った空洞天井の高さから `baffle_height` を解く（数値逆関数）。
+def _baffle_from_ceiling(p: dict, z: float, roof_above_table: float) -> float | None:
+    """**テーブル平面から**測った空洞天井の高さから `baffle_height` を解く（数値逆関数）。
 
-    **絶対 Y ではなくリード面からの高さで解く**のが要点。`tip_opening` が凍結時から
+    **絶対 Y ではなく面からの高さで解く**のが要点。`tip_opening` が凍結時から
     変わっていると（手編集の主目的のひとつ）テーブル平面ごと下がるので、絶対 Y で
     突き合わせると tip の変化ぶんがそのままバッフルの誤差として乗る。`baffle_height`
-    の定義自体が「リード面からの高さ」なので、こちらが本来の突き合わせ方。
+    の定義自体が「面からの高さ」なので、こちらが本来の突き合わせ方。
+
+    **どの面かは `_roof_above_table` の doc のとおり** —— テーブル平面であって、
+    リードが触る面ではない。ノギスの読みをそのまま渡さないこと。
 
     天井は `baffle_height` に対して単調に下がるが**線形ではない**（ティップ側の
     soft-min と、天井が床に届いてからの頭打ち）。法則そのものを持っているので、
     割り算ではなく二分法で解く。線形補正だと 1.2mm の変化で 0.4mm ずれた。
     """
     lo, hi = _BAFFLE_RANGE
-    if (_roof_above_face(p, z, lo) < roof_above_face
-            or _roof_above_face(p, z, hi) > roof_above_face):
+    if (_roof_above_table(p, z, lo) < roof_above_table
+            or _roof_above_table(p, z, hi) > roof_above_table):
         return None            # 可動域では説明できない天井（形が法則から外れている）
     for _ in range(40):
         mid = 0.5 * (lo + hi)
-        if _roof_above_face(p, z, mid) > roof_above_face:
+        if _roof_above_table(p, z, mid) > roof_above_table:
             lo = mid           # まだ天井が高い ＝ もっと baffle を上げる
         else:
             hi = mid
     return 0.5 * (lo + hi)
+
+
+def caliper_ceiling_depth(p: dict, z: float) -> float:
+    """設計上の「デプスバーが読む天井の深さ」[mm]。**採寸シートが刷る量。**
+
+    窓は貫通した開口なので、テーブル面にデプスバーの基準パッドを渡して窓へ
+    差し込めば、**リードが触る面から天井（バッフル〜チェンバー）まで**の深さが
+    読める。だから紙に刷る設計値はこの量であって、逆算器が待っている
+    テーブル平面基準の高さではない。
+    """
+    return profiles.cavity_roof_y(p, z) - profiles.cut_top_y(p, z)
+
+
+def baffle_from_caliper_depth(p: dict, z: float, reading: float,
+                              pad_mm: float = 0.0) -> float | None:
+    """ノギスのデプスバーで窓から読んだ天井の深さから `baffle_height` を解く。
+
+    `caliper_ceiling_depth` が刷る量を受けて、基準面の差を足してから
+    `_baffle_from_ceiling` に渡す。**足さないと z=5 で 1.8mm 太いバッフルになる。**
+
+    `pad_mm` は**そのノギスの基準パッドの軸方向長さ** [mm]。フェイシングは凸なので
+    パッドはティップ側の縁で当たって傾き、読みは `z − pad/2` の面からの深さになる。
+    パッド 4mm での持ち上がりは z=5 で 0.65mm・z=14 で 0.31・z=20 で 0.15 ——
+    **`baffle_height` の感度域（窓スパンの 15〜45% ＝ テナーで z≈7〜20）が
+    ちょうどフェイシングの上にある**ので、ここを補正しないとバッフルは決まらない。
+    `z ≥ facing_length` では `facing_rise` が 0 なので `pad_mm` は効かない。
+    """
+    z_ref = max(z - 0.5 * pad_mm, 0.0)
+    # 基準面の持ち上がりは **フェイシングだけではない** —— テーブル平面自体が
+    # 4.18 度傾いているので、パッドが z_ref で当たると基準はその傾きぶんも上がる。
+    # `facing_rise` だけ足すとパッド 4mm で 0.146mm 残る（分解能 0.05 より大きい）。
+    lift = profiles.cut_top_y(p, z_ref) - profiles.table_plane_y(p, z)
+    return _baffle_from_ceiling(p, z, reading + lift)
 
 
 def _tip_from_rise(p: dict, z: np.ndarray, rise: np.ndarray) -> np.ndarray:
@@ -340,13 +394,13 @@ def estimate_params(mesh: trimesh.Trimesh, frozen: dict, specs: list) -> dict:
         z_open = profiles.window_open_z(p)
         z_we = profiles.window_end_z(p)
         hbs = []
-        for frac in (0.15, 0.30, 0.45):
+        for frac in BAFFLE_FIT_FRACS:
             z_want = z_open + frac * (z_we - z_open)
-            span = (_roof_above_face(p, z_want, _BAFFLE_RANGE[0])
-                    - _roof_above_face(p, z_want, _BAFFLE_RANGE[1]))
+            span = (_roof_above_table(p, z_want, _BAFFLE_RANGE[0])
+                    - _roof_above_table(p, z_want, _BAFFLE_RANGE[1]))
             if span < _BAFFLE_MIN_SPAN:  # 天井がほぼボアに達していて baffle が効かない z
                 continue
-            face = float(ty(z_want))
+            face = float(ty(z_want))   # テーブル平面（当てた一次式）。rise は含まない
             y0 = face - 6.0
             d = _first_hit_dists(mesh, [[0.0, y0, z_want + z_off]], [[0, 1, 0]])[0]
             if d is None or d > 25.0:
