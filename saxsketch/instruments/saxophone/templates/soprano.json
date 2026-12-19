@@ -18,6 +18,7 @@
   "baffle_curvature": 0.5,
   "rollover_radius": 8.12,
   "throat_ratio": 1.0,
+  "cavity_profile": "windycity",
   "chamber_shape": "round",
   "chamber_ratio": 1.0,
   "bore_dia": 13.8,

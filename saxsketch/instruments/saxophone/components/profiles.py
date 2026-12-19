@@ -33,8 +33,11 @@ from __future__ import annotations
 
 import bisect
 import functools
+import json
 import math
 import threading
+from dataclasses import dataclass
+from pathlib import Path
 
 from saxsketch import i18n
 
@@ -1314,6 +1317,70 @@ _TOP_ARCH = [(0.000, 1.80), (0.060, 1.85), (0.090, 2.10), (0.120, 2.80),
              (0.160, 6.00), (1.000, 6.00)]
 
 
+@dataclass(frozen=True)
+class CavityProfile:
+    """空洞の形の表を、**起こした個体ごと**に束ねたもの（便 3a、2026-12-20）。
+
+    窓・チェンバー・ボアへの遷移の形（`_CAVITY_W/_C/_D` と付属の定数）は、以前は
+    1 組で 3 サイズが共有していた。上の注記の「直す日が来たら、まず表をサイズごとに
+    分けるかどうかを決めること」の答えが**手元の基準個体からサイズごとに起こす**
+    （2026-12-19、ユーザー判断）なので、器を分ける。
+
+    **個体で変わるものだけを入れる。** 断面指数 `_SECTION_NX/NY`・天井の横アーチ
+    `_TOP_ARCH`・`_TIP_GAP_FREE_RATIO`・外形の表は、まだ配布 3mf の値のまま大域に
+    ある —— 別の個体で測っていないから（`cad/windycity/ATTRIBUTION.md`）。
+    """
+    label: str           # 画面の表示名。商標は出さない
+    source: str          # 出所
+    w: list              # 半幅 W / bore_radius（σ）
+    c: list              # 天井の立ち上がり率 v（σ）
+    d: list              # 床の落とし込み D（σ）
+    d_zero: float        # `d` が 0 を横切る σ ＝ その個体の窓の終端
+    flat: float          # 天井が平坦なまま続く σ（`baffle_plateau` の既定と写像の基準）
+    rail_ref: float      # `w` を起こした個体のサイドレール幅 [mm]
+    rail_weight: list    # `side_rail_width` の差分が W に効く重み（σ）
+
+
+#: 登録済みの個体。**キーは `.wproj` に保存される**（`cavity_profile`）ので変えない。
+PROFILES: dict[str, CavityProfile] = {
+    "windycity": CavityProfile(
+        label="基準 A（配布 3mf 由来）",
+        source='WindyCity Tenor .100" LS の配布 3mf（CC BY-NC-SA）を '
+               "σ = z / bore_start_z で正規化",
+        w=_CAVITY_W, c=_CAVITY_C, d=_CAVITY_D, d_zero=_CAVITY_D_ZERO,
+        flat=_BAFFLE_FLAT, rail_ref=_RAIL_REF, rail_weight=_RAIL_WEIGHT),
+}
+
+#: 実測から起こした個体の表。**手で書かない** —— 生成器（例: テナーの Jody は
+#: `cad/inspection/jody_profile.py`）が `inspection_values.py` の実測から解いて書く。
+_PROFILE_DIR = Path(__file__).resolve().parent.parent / "cavity_profiles"
+
+
+def _load_profiles() -> None:
+    for f in sorted(_PROFILE_DIR.glob("*.json")):
+        j = json.loads(f.read_text(encoding="utf-8"))
+
+        def tab(key, j=j):
+            return [(float(x), float(y)) for x, y in j[key]]
+        PROFILES[j["key"]] = CavityProfile(
+            label=j["label"], source=j["source"], w=tab("w"), c=tab("c"), d=tab("d"),
+            d_zero=float(j["d_zero"]), flat=float(j["flat"]),
+            rail_ref=float(j["rail_ref"]), rail_weight=tab("rail_weight"))
+
+
+_load_profiles()
+
+#: `cavity_profile` を持たない設計（便 3a より前の `.wproj`・凍結スナップショット）が
+#: 使う表。**テンプレートの既定とは別に持つ** —— テンプレートが別の個体へ移っても、
+#: 古い設計は起こした当時の表のまま組む（黙って形を変えない）。
+LEGACY_PROFILE = "windycity"
+
+
+def cavity_profile(p: dict) -> CavityProfile:
+    """その設計が使う空洞の表。**未知のキーは落とす**（黙って別の形にしない）。"""
+    return PROFILES[p.get("cavity_profile", LEGACY_PROFILE)]
+
+
 def _cav_sigma(p: dict, z: float) -> float:
     zb = bore_start_z(p)
     return z / zb if zb > 1e-9 else 0.0
@@ -1596,8 +1663,9 @@ def cavity_half_width(p: dict, z: float) -> float:
     結果として開口が狭くなる）。ボア端では効かない。
     """
     sig = _cav_sigma(p, z)
-    w = bore_radius(p) * _pchip(_CAVITY_W, sig)
-    w -= (p["side_rail_width"] - _RAIL_REF) * _pchip(_RAIL_WEIGHT, sig)
+    prof = cavity_profile(p)
+    w = bore_radius(p) * _pchip(prof.w, sig)
+    w -= (p["side_rail_width"] - prof.rail_ref) * _pchip(prof.rail_weight, sig)
     return max(_soft_min(w, shell_limit(p, z)["half_width"]), 0.35)
 
 
@@ -1642,9 +1710,10 @@ def cavity_floor_y(p: dict, z: float) -> float:
     sig = _cav_sigma(p, z)
     # 写像が退化する側だけ止める。手前は `cavity_layout_error` が見ている。
     s_we = min(window_end_z(p) / zb if zb > 1e-9 else 1.0, 0.99)
-    d = _pchip(_CAVITY_D, _pchip([(0.0, 0.0), (s_we, _CAVITY_D_ZERO), (1.0, 1.0)], sig))
+    prof = cavity_profile(p)
+    d = _pchip(prof.d, _pchip([(0.0, 0.0), (s_we, prof.d_zero), (1.0, 1.0)], sig))
     target = (cut_top_y(p, zb) + rb) / rb
-    k = target / _pchip(_CAVITY_D, 1.0)
+    k = target / _pchip(prof.d, 1.0)
     d *= 1.0 + (k - 1.0) * _smoothstep(sig)
     return _soft_max(cut_top_y(p, z) - rb * d, _floor_limit(p, z))
 
@@ -1731,7 +1800,7 @@ _STEP_RISER_W = 0.06
 def baffle_plateau(p: dict) -> float:
     """平坦な天井が続く区間（σ）。型ごとの実効範囲へクランプした値。"""
     lo, hi = _PLATEAU_RANGE.get(p.get("baffle_type", "step"), (0.10, 0.70))
-    return min(max(p.get("baffle_plateau", _BAFFLE_FLAT), lo), hi)
+    return min(max(p.get("baffle_plateau", cavity_profile(p).flat), lo), hi)
 
 
 def baffle_plateau_bounds(p: dict) -> dict:
@@ -1751,15 +1820,14 @@ def baffle_plateau_bounds(p: dict) -> dict:
                                "lo_by": i18n.t("バッフル型"), "hi_by": i18n.t("バッフル型")}}
 
 
-def _plateau_warp(sigma: float, a: float) -> float:
-    """σ を「棚の長さ a」から実測基準 `_BAFFLE_FLAT` の尺度へ写す区分線形写像。
+def _plateau_warp(sigma: float, a: float, f: float) -> float:
+    """σ を「棚の長さ a」から実測基準 f（個体の `flat`）の尺度へ写す区分線形写像。
 
-    [0, a] → [0, 0.36]、[a, 1] → [0.36, 1]。**a = 0.36 で恒等**なので、既定値では
-    実測カーブ `_CAVITY_C` がそのまま出る（既定形状を動かさないための条件）。
-    折れ点 σ=a では基準カーブの傾きがほぼ 0（`_CAVITY_C` は 0.36 まで完全に平坦で
-    0.38 でようやく 0.013）なので、合成しても実質 C1 のまま。
+    [0, a] → [0, f]、[a, 1] → [f, 1]。**a = f で恒等**なので、既定値では
+    その個体の実測カーブ（`CavityProfile.c`）がそのまま出る（既定形状を動かさない
+    ための条件）。折れ点 σ=a では基準カーブの傾きがほぼ 0（基準 A の `_CAVITY_C` は
+    0.36 まで完全に平坦で 0.38 でようやく 0.013）なので、合成しても実質 C1 のまま。
     """
-    f = _BAFFLE_FLAT
     if sigma <= a:
         return f * (sigma / a) if a > 1e-9 else f
     return f + (1.0 - f) * (sigma - a) / (1.0 - a)
@@ -1768,9 +1836,9 @@ def _plateau_warp(sigma: float, a: float) -> float:
 def _v_step(p: dict, sigma: float) -> float:
     """ステップ型。`baffle_step_rise` で段の切り立ち具合を足す。
 
-    `baffle_step_rise=0` かつ `baffle_plateau=_BAFFLE_FLAT` のとき、v は
-    `_pchip(_CAVITY_C, σ)` と**厳密に一致する**（実測そのもの）。既定値をこれに
-    してあるので、型の作り直しで既定形状は 1μm も動かない。
+    `baffle_step_rise=0` かつ `baffle_plateau` ＝ 個体の `flat` のとき、v は
+    `_pchip(prof.c, σ)` と**厳密に一致する**（その個体の実測そのもの）。既定値を
+    これにしてあるので、型の作り直しで既定形状は 1μm も動かない。
     """
     a = baffle_plateau(p)
     # **上限のクランプは外した**（Phase 4-E B-2）。以前は 0.85 で頭打ちにして
@@ -1780,7 +1848,8 @@ def _v_step(p: dict, sigma: float) -> float:
     # 負のほうは下の `if` が `base` を返すので**構造として効かない** ——
     # 下限 0 の理由は測定ではなくこの分岐そのもの。
     r = p.get("baffle_step_rise", 0.0)
-    base = _pchip(_CAVITY_C, _plateau_warp(sigma, a))
+    prof = cavity_profile(p)
+    base = _pchip(prof.c, _plateau_warp(sigma, a, prof.flat))
     if r <= 0.0:
         return base
     return r * _smoothstep((sigma - a) / _STEP_RISER_W) + (1.0 - r) * base
@@ -3265,8 +3334,10 @@ del _n
 
 def _register_static_pchip() -> None:
     """モジュール定数の制御点表の係数を先に作っておく（`_pchip` の注記を参照）。"""
-    for tab in (_BODY_PROFILE, _SHOULDER_PROFILE, _CAVITY_W, _CAVITY_C,
-                _CAVITY_D, _RAIL_WEIGHT, _TOP_ARCH):
+    tabs = [_BODY_PROFILE, _SHOULDER_PROFILE, _TOP_ARCH]
+    for prof in PROFILES.values():
+        tabs += [prof.w, prof.c, prof.d, prof.rail_weight]
+    for tab in tabs:
         _PCHIP_STATIC[id(tab)] = (tab, _pchip_table(tab))
 
 

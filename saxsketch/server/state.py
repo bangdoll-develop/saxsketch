@@ -795,7 +795,10 @@ class AppState:
             ps = ParamSet(ref_comp.param_specs(),
                           ref_comp.template.get(ref_id, {}),
                           bounds_provider=ref_comp.param_bounds)
-            ps.apply(src.params)
+            # 開くときと同じ変換を通す（通さないと欠けたキーがテンプレートの
+            # 既定で埋まり、参照の形が保存時と変わる）。
+            values, _ = ref_comp.migrate_params(dict(src.params))
+            ps.apply(values)
             self.project.refs[ref_id] = {
                 "source": path, "label": src.name, "params": dict(ps.values)}
         self._bind_refs()

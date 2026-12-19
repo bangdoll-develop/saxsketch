@@ -503,7 +503,7 @@ def page_table(size: str, label: str, m: dict, src: str, mps: int,
     o.append('<h2>R5b　フェイシングカーブ（隙間ゲージが入ったら）　<span>'
              'ガラス平面をテーブルに当て、ティップ側から板を差して'
              '<b>止まった位置をティップから測る</b>。'
-             f'<b>この紙のまま測れるように刷っておく</b></span></h2>')
+             '<b>この紙のまま測れるように刷っておく</b></span></h2>')
     o.append('<table><colgroup><col style="width:18mm">'
              '<col style="width:24mm"><col></colgroup>')
     o.append('<tr><th class="num">隙間 [mm]</th>'

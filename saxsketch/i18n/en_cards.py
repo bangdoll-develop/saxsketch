@@ -589,6 +589,13 @@ MESSAGES.update({
         "Only {wall} mm of material is left on the reed side (minimum wall "
         "{min_wall} mm). The relief at the contact is deeper than the fit "
         "clearance, so increase the band thickness or widen the clearance.",
+    "この設計は空洞の表を選べるようになる前のものなので、起こした当時の"
+    "「{legacy}」で組みます。テンプレートの既定は別の表です"
+    "（詳細設定の「空洞の基準」で切り替えられます）。":
+        "This design predates the choice of cavity tables, so it is built with "
+        "\"{legacy}\", the table it was made with. The template now defaults to a "
+        "different table (switch it under \"Cavity reference\" in the advanced "
+        "settings).",
     "旧の圧力プレート設定（{was}）を接触形状「{contact_labels}」×{count} へ"
     "移しました。接触の頂点はリード背面（カマボコ）に沿うので、体積と"
     "部品表が変わります。":

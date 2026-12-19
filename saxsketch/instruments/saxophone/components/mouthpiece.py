@@ -304,6 +304,14 @@ def _specs(t: dict) -> list[ParamSpec]:
           src="実測 WindyCity は 1.0（膨らみなし）。下 0.05 は比が意味を持つ下限"
               "（`_chamber_weight` のガード）、上 5.0 は掃引の打ち切り ＝ その先は未測定",
           hlo=0.05, hhi=5.0),
+        # 選べる値は `profiles.PROFILES` の 1 か所から引く（ここに個体名を並べない）。
+        ParamSpec(key="cavity_profile", label="空洞の基準", category="チェンバー",
+                  # 便 3a より前のテンプレート（凍結した写しなど）はキーを持たない
+                  type="choice", default=t.get("cavity_profile", profiles.LEGACY_PROFILE),
+                  choices=[Choice(k, v.label) for k, v in profiles.PROFILES.items()],
+                  effect="窓・バッフル・チェンバー・ボアへの遷移の形を、どの実物から"
+                         "起こした表で組むか。スライダはこの表からのずれを動かす",
+                  advanced=True, limit_kind="convention"),
         ParamSpec(key="chamber_shape", label="チェンバー形状", category="チェンバー",
                   type="choice", default=t["chamber_shape"],
                   choices=[Choice("round", "ラウンド"), Choice("square", "スクエア"),
@@ -727,6 +735,27 @@ class MouthpieceComponent(Component):
         return part - loft_spline_sections(secs)
 
     # ------------------------------------------------------------ シミュレーション
+
+    def migrate_params(self, values: dict) -> tuple[dict, list[str]]:
+        """保存済みプロジェクトのパラメータを現行のキーへ移す。
+
+        **`cavity_profile` が無い設計は、起こした当時の表のまま組む。** ParamSet は
+        欠けたキーをテンプレートの既定で埋めるので、テンプレートが別の個体の表へ
+        移ると、古い設計の空洞が理由も無く別の形になる。テンプレートの既定と
+        違う値を補ったときだけ 1 行返す（同じなら形は動かないので黙ってよい）。
+        """
+        v = dict(values)
+        notes: list[str] = []
+        if "cavity_profile" not in v:
+            v["cavity_profile"] = profiles.LEGACY_PROFILE
+            if self.template["mouthpiece"].get("cavity_profile") != profiles.LEGACY_PROFILE:
+                legacy = profiles.PROFILES[profiles.LEGACY_PROFILE]
+                notes.append(i18n.t(
+                    "この設計は空洞の表を選べるようになる前のものなので、起こした当時の"
+                    "「{legacy}」で組みます。テンプレートの既定は別の表です"
+                    "（詳細設定の「空洞の基準」で切り替えられます）。",
+                    legacy=i18n.choice_label(profiles.LEGACY_PROFILE, legacy.label)))
+        return v, notes
 
     def params_error(self, params: dict) -> str | None:
         """値の**組**で成立しなくなる 2 つを弾く。

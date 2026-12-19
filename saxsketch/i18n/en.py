@@ -335,6 +335,8 @@ CHOICES = {
     "square": "Square",
     "horseshoe": "Horseshoe",
     "flat_sidewall": "Flat sidewall",
+    "windycity": "Reference A (from the distributed 3mf)",
+    "jody": "Reference B (measured 2026-12)",
     "linear": "Linear",
     "parabolic": "Parabolic (French)",
     "concave": "Concave (American)",
@@ -511,6 +513,12 @@ PARAMS: dict[str, dict[str, dict[str, str]]] = {
                       "is the lowest ratio that still means anything (the "
                       "`_chamber_weight` guard); 5.0 at the top is where the sweep stopped "
                       "= beyond that is unmeasured.",
+        },
+        "cavity_profile": {
+            "label": "Cavity reference",
+            "effect": "Which real mouthpiece the tables for the window, baffle, chamber "
+                      "and the transition into the bore were taken from. The sliders "
+                      "move the shape away from that table.",
         },
         "chamber_shape": {
             "label": "Chamber shape",

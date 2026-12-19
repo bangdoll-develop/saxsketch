@@ -929,7 +929,8 @@ def test_every_mouthpiece_param_says_where_its_wall_came_from():
     for tid in SIZES:
         comp = reg.make_component("mouthpiece", tid)
         specs = comp.param_specs()
-        assert len(specs) == 33, (tid, len(specs))
+        # 34 本目は `cavity_profile`（便 3a、2026-12-20。空洞の表を個体ごとに選ぶ）
+        assert len(specs) == 34, (tid, len(specs))
         for s in specs:
             assert s.limit_kind in LIMIT_KINDS, (tid, s.key, s.limit_kind)
             # 分類されていないパラメータを残さない（既定のままにしない）
@@ -5590,6 +5591,39 @@ def test_mp_baffle_progress_endpoints_and_monotone():
         assert min(b - a for a, b in zip(vs, vs[1:])) >= -1e-12, (bt, kw)
 
 
+def test_cavity_profile_old_projects_keep_the_table_they_were_made_with():
+    """`cavity_profile` の無い設計は、起こした当時の表（基準 A）で組むこと（便 3a）。
+
+    ParamSet は欠けたキーをテンプレートの既定で埋める。テンプレートが別の個体の
+    表へ移ったとき、変換が無いと**古い設計の空洞が黙って別の形になる**。
+    テンプレートの既定と違う値を補ったときだけ、1 行の報告が出ること。
+    """
+    from saxsketch.instruments.saxophone.components import profiles as pf
+    reg = get_registry().get("saxophone")
+    for tid in ("soprano", "alto", "tenor"):
+        comp = reg.make_component("mouthpiece", tid)
+        old = {k: v for k, v in comp.template["mouthpiece"].items()
+               if k != "cavity_profile"}
+        v, notes = comp.migrate_params(old)
+        assert v["cavity_profile"] == pf.LEGACY_PROFILE, tid
+        same = comp.template["mouthpiece"]["cavity_profile"] == pf.LEGACY_PROFILE
+        assert (notes == []) == same, (tid, notes)
+        # 既に持っている設計には触らない
+        assert comp.migrate_params({**old, "cavity_profile": "windycity"})[1] == []
+        # 補った値が既定と違う場合は報告が出る（テンプレートを差し替えて確かめる）
+        comp.template = {**comp.template, "mouthpiece": {
+            **comp.template["mouthpiece"], "cavity_profile": "__other__"}}
+        v, notes = comp.migrate_params(old)
+        assert v["cavity_profile"] == pf.LEGACY_PROFILE and len(notes) == 1, notes
+    # 未知の表は落とす（黙って別の形にしない）
+    with pytest.raises(KeyError):
+        pf.cavity_profile({"cavity_profile": "__unknown__"})
+    # 画面の選択肢は登録簿そのもの
+    spec = next(s for s in reg.make_component("mouthpiece", "tenor").param_specs()
+                if s.key == "cavity_profile")
+    assert [c.value for c in spec.choices] == list(pf.PROFILES)
+
+
 def test_mp_baffle_step_default_is_the_measured_curve():
     """既定（step / plateau 0.36 / rise 0）は実測 `_CAVITY_C` と厳密に一致する。
 
@@ -7901,8 +7935,9 @@ def test_pchip_table_cache_is_bit_identical():
         return (ys[k] * (2 * t3 - 3 * t2 + 1) + h[k] * m[k] * (t3 - 2 * t2 + t)
                 + ys[k + 1] * (-2 * t3 + 3 * t2) + h[k] * m[k + 1] * (t3 - t2))
 
-    tables = [pf._BODY_PROFILE, pf._SHOULDER_PROFILE, pf._CAVITY_W, pf._CAVITY_C,
-              pf._CAVITY_D, pf._RAIL_WEIGHT, pf._TOP_ARCH]
+    tables = [pf._BODY_PROFILE, pf._SHOULDER_PROFILE, pf._TOP_ARCH]
+    for prof in pf.PROFILES.values():          # 個体ごとの表も全部（便 3a）
+        tables += [prof.w, prof.c, prof.d, prof.rail_weight]
     for tab in tables:
         lo, hi = tab[0][0], tab[-1][0]
         for i in range(501):
