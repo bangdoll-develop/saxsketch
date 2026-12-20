@@ -9599,10 +9599,8 @@ def test_the_model_table_end_sits_inside_the_light_test_bracket():
     既知の外れの 3 行を消して上の形へ戻すこと。
     """
     iv = _inspection_values()
-    lengths = {r["id"]: r["reed_length"] for r in iv.REED_SURVEY["tenor"]}
-    flush, over = ("#1", "#3"), ("#2", "#4", "#5")          # Jody Jazz の所見
-    lo, hi = max(lengths[i] for i in flush), min(lengths[i] for i in over)
-    assert lo < hi
+    lo, hi = iv.heel_bracket("tenor", "jody")      # 所見は `HEEL_OVERHANG` が持つ
+    assert lo is not None and hi is not None, (lo, hi)
     assert lo < profiles.table_cut_end_z(_base_a_params()) < hi
     end = profiles.table_cut_end_z(_template_params("mouthpiece", "tenor"))
     assert "table_end" in iv.JODY_KNOWN_MISMATCH
@@ -10268,6 +10266,32 @@ def _rebase_sheet():
     mod = importlib.util.module_from_spec(spec)
     spec.loader.exec_module(mod)
     return mod
+
+
+def test_the_rear_sheet_predicts_from_the_model_not_from_copied_numbers():
+    """**第 6 便の紙の予想はモデルと所見から引く**（2026-12-20）。
+
+    S2「所見と両立」の範囲は、S3 が踵の所見の端に来るときの最大径の位置を、
+    肩の比を固定してモデルから逆に解いたもの。解いた形へ戻すと、テーブル終端が
+    本当に所見の端へ来ること（往復）と、紙が組めることを見る。
+    """
+    import importlib.util
+    path = (Path(__file__).resolve().parents[1] / "cad" / "inspection" / "rear_sheet.py")
+    spec = importlib.util.spec_from_file_location("rear_sheet_under_test", path)
+    rs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(rs)
+    iv = _inspection_values()
+    m = _template_params("mouthpiece", "tenor")
+    lo, hi = iv.heel_bracket("tenor", iv.MP_TEMPLATE_REF["tenor"])
+    for t_end in (lo, hi):
+        from_shank = rs.shank_from_shank_end_for(m, t_end)
+        heel = m["overall_length"] - from_shank
+        sl = m["overall_length"] - heel * (1.0 + m["shoulder_ratio"])
+        assert profiles.table_cut_end_z(dict(m, shank_length=sl)) == pytest.approx(
+            t_end, abs=0.01), (t_end, sl)
+    doc = rs.build("tenor", "test")
+    assert f"{lo:.2f}〜{hi:.2f}" in doc
+    assert doc.count(rs.ss.PAGE_OPEN) == 1
 
 
 @pytest.mark.parametrize("size", SIZES)

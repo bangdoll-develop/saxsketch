@@ -450,6 +450,39 @@ LIGHT_TEST: dict[str, dict[str, dict[str, str]]] = {
     for size in MP_SURVEY
 }
 
+#: 上の注記の**踵の所見**を構造にしたもの。True ＝ 踵がテーブルの後ろへはみ出す、
+#: False ＝「ほとんどはみ出さない」。アルトは所見が無い（記録されていない）。
+#: **テーブル終端を挟む外部の手掛かり**で、`heel_bracket` が区間に直す。
+HEEL_OVERHANG: dict[str, dict[str, dict[str, bool]]] = {
+    "soprano": {
+        "hr4": {"#1": True, "#2": False, "#3": True, "#4": False, "#5": False},
+        "metal7": {"#1": True, "#2": True, "#3": True, "#4": True, "#5": True},
+    },
+    "tenor": {
+        "jody": {"#1": False, "#2": True, "#3": False, "#4": True, "#5": True},
+        "lebayle8": {"#1": True, "#2": True, "#3": True, "#4": True, "#5": True},
+    },
+}
+
+
+def heel_bracket(size: str, mp: str) -> tuple[float | None, float | None]:
+    """踵の所見が挟むテーブル終端 (下, 上) [mm]。片側しか無ければ None。
+
+    下 ＝ はみ出さなかったリードの最長、上 ＝ はみ出したリードの最短。
+    **目安であって実測ではない** —— リードの先端をティップにぴったり揃えたとは
+    限らない。実際ソプラノの刻印 4 は (59.1, 59.8) を挟むのに、テーブル終端の実測は
+    60.2 で 0.4 外れる。区間が逆転していれば（所見と全長の順が食い違う）例外にする。
+    """
+    lengths = {r["id"]: r["reed_length"] for r in REED_SURVEY[size]}
+    obs = HEEL_OVERHANG[size][mp]
+    flush = [lengths[i] for i, over in obs.items() if not over]
+    over = [lengths[i] for i, o in obs.items() if o]
+    lo = max(flush) if flush else None
+    hi = min(over) if over else None
+    if lo is not None and hi is not None and not lo < hi:
+        raise ValueError(f"{size}/{mp}: 所見と全長の順が食い違う ({lo} ≥ {hi})")
+    return lo, hi
+
 #: 節 D（自由記述）の要約。数字ではないので判定には入れない。
 #: ・両サイズとも: ケーンのほうが総じて倍音が多く聞こえ、樹脂のほうが音の粒がはっきり
 #:   している
