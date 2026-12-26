@@ -18,7 +18,7 @@ S2 と S3 は**独立な 2 本が同じ形を指すか**の照合にもなる �
 `tip_opening` にも依存するので、合わなければ疑いはそちらへ向く。
 
 **数字は手で写さない**（`cad/inspection/README.md` の規則）。予想は `profiles`、
-所見の区間は `inspection_values.heel_bracket`、上限は descriptor から引く。
+所見の区間は `inspection_values.heel_bracket`、08-16 の採寸は `inspection_values.BODY_DIA_0816` から引く。
 
 実行（OCCT が要るので WSL2）。リポジトリ直下から:
 
@@ -78,7 +78,7 @@ def shank_from_shank_end_for(m: dict, table_end: float) -> float:
     return m["overall_length"] - profiles.heel_z(q)
 
 
-def page(size: str, label: str, m: dict, size_info: dict, src: str, rev: str) -> str:
+def page(size: str, label: str, m: dict, src: str, rev: str) -> str:
     ref = iv.MP_TEMPLATE_REF.get(size)
     if ref is None:
         raise SystemExit(f"{size} には基準個体が無い（MP_TEMPLATE_REF）。この紙は基準個体用")
@@ -88,7 +88,7 @@ def page(size: str, label: str, m: dict, size_info: dict, src: str, rev: str) ->
     heel = profiles.heel_z(m)
     t_end = profiles.table_cut_end_z(m)
     from_shank = m["overall_length"] - heel
-    limit = size_info["ligature_max_dia_mm"]
+    early = iv.BODY_DIA_0816[size][ref]
     pred = sorted(shank_from_shank_end_for(m, t) for t in (lo, hi))
 
     o = [ss.head(label, src, rev, "第 6 便　外形の後ろ側（最大径・最大径の位置・テーブル終端）")]
@@ -97,8 +97,8 @@ def page(size: str, label: str, m: dict, size_info: dict, src: str, rev: str) ->
         f'基準 <b>{ss.esc(name)}</b> の外形 5 つは実測にしたが、<b>最大径の位置を決める'
         f'シャンク長 {m["shank_length"]:.1f} と肩の比 {m["shoulder_ratio"]:.3f} は配布 3mf '
         f'のまま</b>。そのためモデルのテーブル終端は <b>{t_end:.1f}</b> で、踵の所見が挟む '
-        f'<b>{lo:.2f}〜{hi:.2f}</b> から外れている。もう 1 つ、最大径の上限 '
-        f'{limit:.1f} は同じ個体を 08-16 に測った値から置いたが、12-19 の採寸は '
+        f'<b>{lo:.2f}〜{hi:.2f}</b> から外れている。もう 1 つ、同じ個体の最大径が '
+        f'08-16 の採寸では {early:.1f}（当時の上限の根拠）、12-19 の採寸では '
         f'<b>{m["body_dia"]:.1f}</b> —— <b>2 回の採寸が食い違っている</b>。'
         '下の 3 点で両方とも決着する。</p>')
 
@@ -123,7 +123,7 @@ def page(size: str, label: str, m: dict, size_info: dict, src: str, rev: str) ->
          '削っているぶん<b>小さく出る</b>のが正しい —— <b>08-16 の値がこちらの'
          '当て方だった疑い</b>がある（アルトでは同じ取り違えで 1.98mm 小さく出た。'
          '<span class="k">docs/print-inspection.md</span> §4①）',
-         f"{table_to_back(m, heel):.2f}", f"{limit:.1f}（08-16）なら上の疑いどおり"),
+         f"{table_to_back(m, heel):.2f}", f"{early:.1f}（08-16）なら上の疑いどおり"),
         ("S2 最大径の位置<br><small>シャンク端から</small>",
          'S1a で読みが最大になる所にマスキングテープの縁を合わせる（最大が'
          '<b>区間として続く</b>なら真ん中に貼り、<b>前端と後端は備考へ</b>）。'
@@ -171,9 +171,8 @@ def build(size: str, rev: str) -> str:
     inst = get_registry().get("saxophone")
     m, _reed, src = ss.load_params(None, size)
     label = inst.templates[size].get("label", size)
-    size_info = inst.make_component("mouthpiece", size).size_info
     with profiles.params_scope(m):
-        body = page(size, label, m, size_info, src, rev)
+        body = page(size, label, m, src, rev)
     return ('<!doctype html>\n<html lang="ja"><head><meta charset="utf-8">\n'
             "<title>SaxSketch 採寸シート（第 6 便 外形の後ろ側）</title>\n"
             f"<style>{ss.CSS}</style></head><body>\n" + body + "\n</body></html>\n")

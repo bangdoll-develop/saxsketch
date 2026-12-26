@@ -1665,12 +1665,10 @@ MESSAGES.update({
     "受けられる径**であって、実測した市販マウスピースの最大径そのものでは"
     "ありません （アルトの上限 29.0 に対し Meyer G 6 の実測は 28.0。29.0 の"
     "根拠は「29.1 の Wood Stone PHROX が Meyer 向けリガチャーに実際に適合する」"
-    "ほうです）。テナーの基準（2026-12-20 から手元の Jody Jazz GIANT 6☆）"
-    "は最大径 31.2（12-19 の採寸）で上限を 1.2 超えます。ただし上限 30.0 は"
-    "**同じ個体を 08-16 に測った 30.0** から置いたもので、**2 回の採寸が "
-    "1.2mm 食い違っています**。どちらが正しいか確かめるまで、この行は"
-    "判定より食い違いの知らせとして読んでください（31.2 が正しければ、"
-    "上限の根拠ごと見直します）。":
+    "ほうです）。テナーの上限 31.2 も同じ立て方で、基準（手元の "
+    "Jody Jazz GIANT 6☆、最大径 31.2）に普段の市販リガチャー（テナー"
+    "標準ラバーマウスピース用）が嵌まることが根拠です（2026-12-26 の実測。"
+    "締め切ってもネジは 1/3 ほど残ります）。":
         "Overall length, body diameter and chamber are not checked: no "
         "maker publishes them. Reed length moves with brand, cut and "
         "material, so it is held as a range rather than one figure (the "
@@ -1688,13 +1686,12 @@ MESSAGES.update({
         "diameter is what a shop-bought ligature can take**, not the widest "
         "diameter of any mouthpiece measured (against alto's limit of 29.0, "
         "a Meyer G 6 measures 28.0; the 29.0 comes instead from a 29.1 Wood "
-        "Stone PHROX actually fitting a Meyer-sized ligature). The tenor "
-        "reference (since 2026-12-20, a Jody Jazz GIANT 6☆ we own) measures "
-        "31.2 at its widest (survey of 12-19), 1.2 over the limit. But the "
-        "30.0 limit was set from **the same mouthpiece measured at 30.0 on "
-        "08-16**, so **the two surveys disagree by 1.2 mm**. Until that is "
-        "checked, read this row as a notice of the disagreement rather than "
-        "a verdict (if 31.2 is right, the basis of the limit gets revisited).",
+        "Stone PHROX actually fitting a Meyer-sized ligature). Tenor's limit "
+        "of 31.2 rests on the same footing: the reference (a Jody Jazz GIANT "
+        "6☆ we own, 31.2 at its widest) takes the shop-bought ligature it is "
+        "normally played with, one sized for standard hard-rubber tenor "
+        "mouthpieces (measured 2026-12-26; fully tightened, about a third of "
+        "the screw travel is still left).",
     "規格リードとの照合": "Checked against the standard reed",
     "規格から外すと市販リガチャー・マウスピースに合わなくなります。"
     "厚みプロファイルは規格が無いため照合対象外。**幅のテーパーはモデルが"
