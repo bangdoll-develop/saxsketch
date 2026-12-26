@@ -4,6 +4,8 @@
 **入力は `inspection_values.py` だけ。** 窓幅・天井の深さ・外形の実測を読み、
 `profiles.CavityProfile` の表（W・C・D）と、その表と組で決まるテンプレート値を
 解いて書き出す。数字は手で写さない（`cad/inspection/README.md` の規則）。
+2026-12-26 に**外形の後ろ側**（シャンク長・肩の比・肩の張り）も第 6 便の実測
+（`REAR_READS`）から解くようにした（`solve_rear`）。
 
     出力 1: saxsketch/instruments/saxophone/cavity_profiles/jody.json
     出力 2: saxsketch/instruments/saxophone/templates/tenor.json の mouthpiece の一部
@@ -79,7 +81,8 @@ FLAT = pf._PLATEAU_RANGE["step"][0]
 
 LABEL = "基準 B（2026-12 実測）"
 SOURCE = ("手元の 1 本（Stealth Metal、2026-12-19 受領）をノギス SK-M100 で実測。"
-          "窓幅 9 点・天井の深さ 10 点・外形 7 点から cad/inspection/jody_profile.py "
+          "窓幅 9 点・天井の深さ 10 点・外形 7 点・外形の後ろ側 4 点から "
+          "cad/inspection/jody_profile.py "
           "が解いた。測れない区間は同ファイルの DESIGN")
 
 
@@ -94,6 +97,8 @@ def measured() -> dict:
         "face": iv.FACE_WIDTH_AT_Z[SIZE][MP],
         "pad": iv.CALIPER_PAD_MM,
         "resolution": iv.CALIPER_RESOLUTION_MM,
+        "rear": {k: iv.rear_mean(SIZE, MP, k) for k in iv.REAR_READS[SIZE][MP]},
+        "probe": iv.SHOULDER_PROBE_FROM_SHANK_MM,
     }
 
 
@@ -123,7 +128,64 @@ def base_params(m: dict) -> dict:
     p["baffle_type"] = "step"
     p["baffle_plateau"] = FLAT
     p["baffle_step_rise"] = 0.0
-    return p
+    return solve_rear(p, m)
+
+
+def solve_rear(p: dict, m: dict) -> dict:
+    """外形の後ろ側（シャンク長・肩の比・肩の張り）を第 6 便の実測から解く。
+
+    最大径の位置（シャンク端から）が踵 `heel_z` を決め、シャンク長と肩の比は
+    踵を保って連動する（外形ハンドルと同じ縛り）。残る 2 つ ——シャンク長と
+    肩の張り—— を「シャンク端から probe の外径」と「テーブル終端」の 2 つの読みで
+    解く。**肩の形には照合が残らない**（未知数 2 つを数字 2 つで解く）。照合として
+    残るのは最大径のテーブル面→背（踵の位置とテーブル平面を見る量）だけ。
+
+    丸めは主キーだけ: シャンク長をスライダの刻みに丸め、肩の張りをテーブル終端で
+    解き直してから丸める。肩の比は従属なので丸めない（丸めると踵が動く）。
+    テーブル平面はティップで決まり踵に依らない（`table_plane_y`）ので、ここを
+    空洞の表より先に解いてよい。
+    """
+    r = m["rear"]
+    length = p["overall_length"]
+    heel = length - r["max_dia_from_shank"]
+    z_probe = length - m["probe"]
+    specs = {s.key: s for s in get_registry().get("saxophone")
+             .make_component("mouthpiece", SIZE).param_specs()}
+    k_lo, k_hi = pf.shoulder_fullness_limits()
+
+    def shape(sl: float, k: float) -> dict:
+        return dict(p, shank_length=sl, shoulder_ratio=(length - sl) / heel - 1.0,
+                    shoulder_fullness=k)
+
+    def k_for(sl: float) -> float:
+        k = bisect(lambda k: pf.table_cut_end_z(shape(sl, k)), k_lo, k_hi,
+                   r["table_end"], n=60)
+        if k is None:
+            raise SystemExit(f"肩の張りの可動域でテーブル終端 {r['table_end']} に届かない"
+                             f"（シャンク長 {sl:.3f}）")
+        return k
+
+    def sl_for(k: float) -> float:
+        sl = bisect(lambda sl: 2.0 * pf.outer_radius(shape(sl, k), z_probe),
+                    0.0, m["probe"], r["dia_at_15_from_shank"], n=60)
+        if sl is None:
+            raise SystemExit(f"シャンク端から {m['probe']} の外径 "
+                             f"{r['dia_at_15_from_shank']} に届くシャンク長が無い")
+        return sl
+
+    sl = m["probe"]
+    for _ in range(50):
+        sl_new = sl_for(k_for(sl))
+        if abs(sl_new - sl) < 1e-9:
+            break
+        sl = sl_new
+    step_sl = specs["shank_length"].step
+    step_k = specs["shoulder_fullness"].step
+    sl = round(round(sl / step_sl) * step_sl, 6)
+    k = round(round(k_for(sl) / step_k) * step_k, 6)
+    q = shape(sl, k)
+    q["shoulder_ratio"] = round(q["shoulder_ratio"], 6)
+    return q
 
 
 def rail_width(m: dict) -> float:
@@ -387,6 +449,7 @@ def rounded(prof: pf.CavityProfile) -> pf.CavityProfile:
 #: `cork_depth` は寸法ではなく「この形で第 1 共鳴が合う挿し込み量」の導出値なので、
 #: 形を変えたら必ず引き直す（`docs/print-inspection.md` §11.11 の教訓）。
 TEMPLATE_KEYS = ("overall_length", "body_dia", "shank_dia", "bore_dia", "beak_height",
+                 "shank_length", "shoulder_ratio", "shoulder_fullness",
                  "bore_length", "window_length", "chamber_to_bore_mm", "side_rail_width",
                  "cavity_profile", "baffle_type", "baffle_height", "baffle_plateau",
                  "baffle_step_rise", "cork_depth")
@@ -429,6 +492,17 @@ def check(p: dict, m: dict) -> list[tuple]:
         rear = window_rear_z(m)
         rows.append(("窓の後縁", None, rear, pf.window_end_z(q),
                      pf.window_end_z(q) - rear))
+        rr, length, heel = m["rear"], q["overall_length"], pf.heel_z(q)
+        for kind, ms, mod in (
+                ("最大径（左右）", rr["body_dia"], 2.0 * pf.outer_radius(q, heel)),
+                ("最大径の位置（シャンク端から）", rr["max_dia_from_shank"], length - heel),
+                ("最大径（テーブル面→背）・照合", rr["table_to_back"],
+                 pf.outer_radius(q, heel) - pf.table_plane_y(q, heel)),
+                ("テーブル終端（合わせた）", rr["table_end"], pf.table_cut_end_z(q)),
+                (f"外径 シャンク端から {m['probe']:g}（合わせた）",
+                 rr["dia_at_15_from_shank"],
+                 2.0 * pf.outer_radius(q, length - m["probe"]))):
+            rows.append((kind, None, ms, mod, mod - ms))
     return rows
 
 

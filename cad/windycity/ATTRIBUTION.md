@@ -125,9 +125,9 @@ NC 条項があるので、**この基準に依存したまま有償化はでき
 |---|---|---|---|---|
 | 空洞の表 W・C・D（と `d_zero`・`flat`・`rail_ref`・`rail_weight`） | `profiles.PROFILES` | **Jody** | 3mf（基準 A。ボア半径を掛けて当てている） | 同じ紙（`rebase_sheet.py --size`）で PHROX / 刻印 4 を測る |
 | 外形パラメータ 5 つ（全長・最大径・シャンク端面径・ボア径・ビーク高さ）と窓の後縁 | `templates/tenor.json` | **Jody** | — | （済） |
-| 外形の表（胴の膨らみ・肩）`_BODY_PROFILE`・`_SHOULDER_PROFILE` | `profiles.py`（大域） | 3mf | 3mf | z ごとの外径をノギスで。いま外幅は 0.6〜1.1、テーブル実幅は 0.4〜0.8 合っていない（`inspection_values.JODY_KNOWN_MISMATCH`） |
+| 外形の表（胴の膨らみ・肩）`_BODY_PROFILE`・`_SHOULDER_PROFILE` | `profiles.py`（大域） | 3mf | 3mf | z ごとの外径をノギスで。いま外幅は 0.5〜0.9、テーブル実幅は後ろで 0.5 まで合っていない（`inspection_values.JODY_KNOWN_MISMATCH`。テーブル実幅の外れはリードの適合カードに warn として出ている） |
 | テーブル傾斜 `table_angle` 4.18 | `templates/*.json` | 3mf | 3mf | テーブル面の高さを z 2 点で（ノギスで届く） |
-| シャンク長 17.5・肩の比 0.139（＝最大径とテーブル終端の位置） | `templates/tenor.json` | 3mf | 最大径の位置はノギスの実測（刻印 4・PHROX） | テーブル終端と最大径の位置（シャンク端から）をノギスで。いまテーブル終端が 76.9 で、Jody の踵の所見 81.2〜82.6 から 4.3mm 以上外れている（`JODY_KNOWN_MISMATCH["table_end"]`） |
+| シャンク長・肩の比・肩の張り（＝最大径とテーブル終端の位置、肩の曲がり方） | `templates/tenor.json` | **Jody**（2026-12-26、第 6 便。3mf の 17.5 / 0.139 / 0 → 14.5 / 0.1006 / 1.30。`jody_profile.solve_rear`） | 最大径の位置はノギスの実測（刻印 4・PHROX）、肩の張りは 3mf の 0 | （済）。ただし肩の張りは外径 1 点とテーブル終端から解いたので、**肩の形に照合は残っていない**。肩の曲がり方の型（`_SHOULDER_PROFILE`）は上の行のとおり 3mf |
 | フェイシング（ティップ開き・フェイシング長・カーブ）、`tip_rail_width`・`tip_rail_thickness`・`tip_chamfer` | `templates/*.json` | 3mf | 3mf | **隙間ゲージ**（残りの門） |
 | 断面の族 `_SECTION_NX/NY`、天井の横アーチ `_TOP_ARCH` | `profiles.py`（大域） | 3mf | 3mf | 窓から天井の深さを x をずらして測る（アーチのサグ） |
 | `_TIP_GAP_FREE_RATIO`（ティップの天井とバッフルの基準を揃える比） | `profiles.py`（大域） | 3mf | 3mf | Jody ではもう揃っていない（ティップの天井と z=3 から解いた `baffle_height` が別の高さ）。自前の約束へ置き換えられる |

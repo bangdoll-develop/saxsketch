@@ -3062,13 +3062,8 @@ def test_table_reaches_reed_heel():
         heel, longest = reference_check.reed_length_range(_size_info(tid))
         if not reference_check.reed_length_is_measured(_size_info(tid)):
             continue
-        if tid == "tenor" and "table_end" in _inspection_values().JODY_KNOWN_MISMATCH:
-            # **既知の外れ**（2026-12-20）: 全長は Jody の 102.0 にしたが、シャンク長と
-            # 肩の比が 3mf のままで、テーブル終端 76.9 が最短のリード 81.05 に届かない。
-            # 実物の Jody は踵の所見で 81.2〜82.6。モデルが届いたら、この分岐ごと
-            # 消して既知の外れからも外すこと（下の assert が落ちて知らせる）。
-            assert profiles.table_cut_end_z(p) < heel, tid
-            continue
+        # テナーは 2026-12-20〜26 のあいだ既知の外れだった（テーブル終端 76.9 が
+        # 最短のリード 81.05 に届かない）。第 6 便で外形の後ろ側を解き直して 82.64。
         assert profiles.table_cut_end_z(p) > heel, tid
         # 踵の直前はフェイシングの持ち上がりがゼロ＝素のテーブル平面そのもの。
         # 比較先は `table_y`（座中央の 1 点）ではなく **その z のテーブル平面**。
@@ -3224,17 +3219,17 @@ def test_undersized_bore_is_rejected_not_excused():
 #: 判定はこの等値では出さず、`reference_check` の 2 本（テーブル終端 vs 座の後端 /
 #: vs リード全長域）が持つ。後者はリード全長が実測のサイズでしか判定しない。
 #:
-#: テナーは 2026-12-20 に −3.7〜−2.0 → **−8.5〜−6.9**（Jody へ移した）。全長が 5.5mm
-#: 縮んだのに、最大径の位置を決めるシャンク長と肩の比は 3mf のままなので、座の後端
-#: （＝最大径）が 4.8mm 前へ来た。最大径の位置は Jody で未測
-#: （`JODY_KNOWN_MISMATCH["table_end"]`）。
+#: テナーは 2026-12-20 に −3.7〜−2.0 → −8.5〜−6.9（Jody へ移した）。全長が 5.5mm
+#: 縮んだのに、最大径の位置を決めるシャンク長と肩の比は 3mf のままだったので、
+#: 座の後端（＝最大径）が 4.8mm 前へ来ていた。**2026-12-26 に第 6 便で最大径の位置を
+#: 実測して −3.2〜−1.6**（座の後端が 5.3mm 後ろへ戻った）。
 SEAT_MINUS_REED_MM = {"soprano": (-4.9, -1.2), "alto": (-2.50, 0.10),
-                      "tenor": (-8.51, -6.86)}
+                      "tenor": (-3.20, -1.55)}
 
 #: 最大径の位置（シャンク端から）[mm]。**ノギスでの実測**。
 #: soprano ヤナギサワ刻印4（2026-08-10）/ alto Wood Stone PHROX（2026-08-15）。
-#: テナーは基準 A（WindyCity の STEP）から測った値がシャンク長と肩の比に入っていて、
-#: 2026-12-20 に Jody へ移った後もそのまま —— **Jody では未測**。
+#: テナーは 2026-12-26 に Jody で実測（第 6 便）。値は `inspection_values.REAR_READS`
+#: が持つので、ここには写さない（テストの中で引く）。
 MAX_DIA_FROM_SHANK_MM = {"soprano": 14.3, "alto": 21.4}
 
 
@@ -3260,8 +3255,13 @@ def test_max_diameter_position_matches_the_caliper():
     `shank_length` と `shoulder_ratio` の組が一意にならないので（`profiles` の
     `_SHOULDER_RATIO` のコメント）、比を固定して長さの側を解いている。ここが動いたら
     実測を書き換えたということなので、テンプレート側を疑うこと。
+    **テナー（Jody）は比を固定していない** —— 外径 1 点とテーブル終端も測ったので、
+    シャンク長と肩の張りを一緒に解いた（`jody_profile.solve_rear`）。
     """
-    for tid, want in MAX_DIA_FROM_SHANK_MM.items():
+    iv = _inspection_values()
+    want_all = dict(MAX_DIA_FROM_SHANK_MM,
+                    tenor=iv.rear_mean("tenor", "jody", "max_dia_from_shank"))
+    for tid, want in want_all.items():
         p = _template_params("mouthpiece", tid)
         got = p["overall_length"] - profiles.heel_z(p)
         assert got == pytest.approx(want, abs=0.1), (tid, got)
@@ -3274,13 +3274,22 @@ def test_shank_fraction_is_not_constant_across_sizes():
     ないことが確定した**。テナーの 0.163 をアルトに当てた借り物は 14.93 で、実測から
     解いた 11.63 に対し 28% 過大だった。**「サイズ間で比が移る」を書き戻さないため
     の番人**で、移ると踵が数 mm ずれて `table_cut_end_z` とリガチャー座が一緒に動く。
+
+    **2026-12-26 にテナーが 0.163（3mf）→ 0.142（Jody の実測）になり、アルトとの差が
+    12% に縮んだ。** 旧版は「いちばん近い 2 つでも 25% 以上違う」を見ていたが、25% は
+    3mf の値から読んだ数で根拠が無い。見るべきは「隣のサイズの比を借りると形が
+    見分けられるだけ動くか」なので、**借りたシャンク長がスライダ 1 目盛りより
+    外れること**で見る（アルトがテナーの比を借りると 1.41mm ＝ 約 3 目盛り）。
     """
-    fr = {tid: _template_params("mouthpiece", tid)["shank_length"]
-          / _template_params("mouthpiece", tid)["overall_length"] for tid in SIZES}
+    tp = {tid: _template_params("mouthpiece", tid) for tid in SIZES}
+    fr = {tid: tp[tid]["shank_length"] / tp[tid]["overall_length"] for tid in SIZES}
     assert fr["soprano"] < fr["alto"] < fr["tenor"], fr
-    # いちばん近い 2 つでも 25% 以上違う（誤差ではなくサイズごとの性質）
-    assert fr["tenor"] / fr["alto"] > 1.25, fr
-    assert fr["alto"] / fr["soprano"] > 1.25, fr
+    comp = get_registry().get("saxophone").make_component("mouthpiece", "alto")
+    step = next(s.step for s in comp.param_specs() if s.key == "shank_length")
+    for a, b in (("soprano", "alto"), ("alto", "soprano"),
+                 ("alto", "tenor"), ("tenor", "alto")):
+        borrowed = fr[b] * tp[a]["overall_length"]
+        assert abs(borrowed - tp[a]["shank_length"]) > step, (a, b, borrowed, fr)
 
 
 def test_outer_shape_handles_do_not_cross_the_max_diameter():
@@ -3470,6 +3479,9 @@ def test_cavity_station_roles():
 #:
 #:   soprano  テーブル終端 60.0mm はケーン 59.1 を上回るが樹脂 62.0 に 2.0mm 足りない
 #:            （`SOPRANO_LONG_REED_OVERHANG_MM`）。長いリードの踵は実際にはみ出す。
+#:   tenor    （2026-12-26 から）テーブル終端 82.64 は最長のリード 82.7 に 0.06 足りない。
+#:            **実物の所見と向きが合う** —— Jody では 82.6 / 82.7 の 3 本の踵がはみ出す
+#:            （`inspection_values.heel_bracket`）。終端は第 6 便の実測 82.63 に合わせた。
 #:   tenor    （2026-12-20 に Jody へ移すまで。2 行とも「乖離」へ上がった ——`_MP_CARD_OFF`）
 #:            (1) 基準機 WindyCity の最大径 30.8 が Jody Jazz Giant 6* の実測 30.0 を
 #:            0.8 超える。アルトと違い**市販リガチャーで入るか確認していない**ので、
@@ -3481,26 +3493,25 @@ def test_cavity_station_roles():
 #:            **実物の所見と向きが合う** —— Jody Jazz では 82.6 / 82.7 の 3 本の踵が
 #:            はみ出し、81.05 / 81.2 の 2 本はほぼはみ出さない
 #:            （`test_the_model_table_end_sits_inside_the_light_test_bracket`）。
-_MP_CARD_MINOR = {"soprano": ("リード全長域",)}
+_MP_CARD_MINOR = {"soprano": ("リード全長域",), "tenor": ("リード全長域",)}
 
-#: 照合カードで「乖離」が出る行（既知）。**テナーだけ**で、2026-12-20 に Jody へ
-#: 移して出た（上の旧テナーの 2 行が「軽微」から上がったもの）。
+#: 照合カードで「乖離」が出る行（既知）。**いまは無い。**
 #:
-#:   テーブル終端 76.9 がリード全長域 81.0〜82.7 に届かない。全長だけ Jody に
-#:   なってシャンク長が 3mf のまま（`JODY_KNOWN_MISMATCH["table_end"]`）。
-#:
-#:   **最大径の行は 2026-12-26 に消えた。** 31.2 が上限 30.0 を 1.2 超えていたが、
-#:   上限の根拠（同じ Jody を 08-16 に測った 30.0）と 12-19 の 31.2 が食い違って
-#:   いた。第 6 便で 31.2 が再現し、その Jody に市販リガチャーが嵌まるので、
-#:   上限をアルトと同じ立て方で 31.2 にした（descriptor の `ligature_max_dia_source`）。
-_MP_CARD_OFF = {"tenor": ("リード全長域",)}
+#: 2026-12-20 に Jody へ移したときテナーに 2 行出た（上の旧テナーの 2 行が「軽微」から
+#: 上がったもの）。どちらも 2026-12-26 の第 6 便で消えた:
+#:   最大径 —— 31.2 が上限 30.0 を超えていたが、上限の根拠（08-16 の 30.0）と
+#:     12-19 の 31.2 が食い違っていた。31.2 が再現し、その Jody に市販リガチャーが
+#:     嵌まるので、上限をアルトと同じ立て方で 31.2 にした。
+#:   リード全長域 —— テーブル終端 76.9 が 81.0〜82.7 に届かなかった（シャンク長が
+#:     3mf のまま）。外形の後ろ側を解き直して 82.64 になり、上の「軽微」へ戻った。
+_MP_CARD_OFF: dict[str, tuple[str, ...]] = {}
 
 
 def test_reference_card_all_match():
     """規格照合カードの「軽微」と「乖離」が想定の行に閉じること。
 
     **軽微はカードが仕事をしている状態で、消してはいけない**（理由は
-    `_MP_CARD_MINOR`）。乖離は既知の 2 行（テナー。`_MP_CARD_OFF`）だけ。
+    `_MP_CARD_MINOR`）。乖離は既知の行（`_MP_CARD_OFF`、いまは無い）だけ。
     マウスピース側はアルトだけ全行一致。リード側は 3 サイズとも
     「先端から 20mm の幅」1 行だけが軽微で、残りは一致。
     """
@@ -3811,12 +3822,21 @@ def test_reed_builds_for_all_templates():
         # 測ってから決める（`docs/reed-seat.md` §「次に測る」）。
         # それまで「合っている」と言い張らずに、食い違いの中身を固定しておく。
         #
-        # Jody では帯が z=57.1〜74.2 へ来て、締める区間は全部負（最大 −0.27）。
-        # テーブル実幅はモデルが Jody を再現していない（外形の表が 3mf のまま）が、
-        # **Jody の実幅で測っても z≤71 で負**（−0.11〜−0.26）なので向きは合っている
-        # （`test_the_table_width_is_the_only_claim_with_nothing_to_check_it` の (c)）。
+        # Jody では帯が z=57.1〜74.2 へ来て、締める区間は全部負（最大 −0.27）だった。
+        #
+        # **2026-12-26 にテナーは warn へ戻った。** 第 6 便で最大径の位置を実測して
+        # 帯が z=61.5〜79.5 へ戻り、帯の後端で +0.37 はみ出すとモデルが言う。これは
+        # **既知の外れ `table_width` の帰結**で実物の性質ではない —— モデルのテーブルは
+        # 後ろで Jody より 0.5 速く細り、Jody の実幅とテンプレートのリードでは帯の中の
+        # 最大が z=78 の +0.06（`test_the_table_width_is_the_only_claim_with_nothing_to_check_it`
+        # の (c)）。外れが解けたら（実幅を再現したら）ここは ok へ戻るはず。
         fit = next(c for c in sim["cards"] if c["title"] == "マウスピース適合")
-        assert fit["status"] == "ok", (tid, fit["advice"])
+        if tid == "tenor":
+            assert "table_width" in _inspection_values().JODY_KNOWN_MISMATCH
+            assert fit["status"] == "warn", (tid, fit["advice"])
+            assert "締める区間" in fit["advice"], fit["advice"]
+        else:
+            assert fit["status"] == "ok", (tid, fit["advice"])
 
 
 def test_reed_sections_uniform_vertex_count():
@@ -4828,9 +4848,11 @@ def test_ligature_band_is_anchored_at_the_max_diameter():
     reg = get_registry().get("saxophone")
     # テナーの記録は 2 つ。旧 `seat_offset` 時代の記録は**基準 A（3mf）の形**での値で、
     # 「測り方を変えても形は動かさない」はそちらで見る。2026-12-20 に Jody へ移した
-    # テンプレートでは最大径（＝座の後端）が 4.8mm 前へ来た（シャンク長が 3mf のまま）。
+    # テンプレートでは最大径（＝座の後端）が 4.8mm 前へ来た（74.19。シャンク長が 3mf の
+    # まま）が、2026-12-26 に第 6 便で最大径の位置を実測して 79.50 へ戻った
+    # （79.499995 なのは従属の肩の比を 6 桁に丸めたぶん）。
     recorded = {"soprano": (44.102722, 57.102722), "alto": (54.298507, 70.298507),
-                "tenor": (56.187884, 74.187884), "tenor_base_a": (61.016681, 79.016681)}
+                "tenor": (61.499995, 79.499995), "tenor_base_a": (61.016681, 79.016681)}
     cases = [(tid, tid, _template_params("mouthpiece", tid)) for tid in SIZES]
     cases.append(("tenor_base_a", "tenor", _base_a_params()))
     for tid, size, m in cases:
@@ -8533,7 +8555,10 @@ def test_dimensions_are_not_nominal_values():
     17.0 にしたら、ボア径 17.0（テノン 15.0 ＋ 2×コルク 1.1 − 締め代 0.2）と
     たまたま一致した。**偶然の一致と導出の一致は値では分けられない。**
     """
-    want = {"soprano": 13.9835, "alto": 15.1423, "tenor": 16.2342}
+    # テナーは 2026-12-26 に 16.2342 → 15.0924（第 6 便で座が 5.3mm 後ろへ動き、
+    # 座の中央 z=70.5 の弦を読む。Jody の実幅は z=71 で 15.50 ——
+    # `JODY_KNOWN_MISMATCH["table_width"]`）。
+    want = {"soprano": 13.9835, "alto": 15.1423, "tenor": 15.0924}
     for tid in SIZES:
         comp, p = _dim_component("mouthpiece", tid)
         dims = comp.dimensions(p)
@@ -8961,13 +8986,21 @@ def test_how_many_holes_fit_in_two_hands():
 #: **2026-12-20 に Jody へ移して (+0.39, +0.61, +7.51) → (+0.14, −0.27, +7.57)。**
 #: 締める区間のはみ出しは消えた（帯が z=57.1〜74.2 へ来た）。窓のかかり代の最小点
 #: z=1.9 は窓幅を測っていない区間（実測は z=3 から。z=2 は外幅とレール幅からの延長）。
-#: 帯より後ろの参考値は、テーブル終端 76.9 が踵より手前にあるぶん
-#: （`JODY_KNOWN_MISMATCH["table_end"]`）。基準 A の値は 1 点デモ（下）が使う。
+#: 帯より後ろの参考値は、テーブル終端 76.9 が踵より手前にあるぶん。基準 A の値は
+#: 1 点デモ（下）が使う。
+#: **2026-12-26 に第 6 便で外形の後ろ側を解き直して (+0.14, −0.27, +7.57) →
+#: (+0.17, +0.37, +7.50)。** 帯が z=61.5〜79.5 へ戻り、**締める区間の後端 z=79.5 で
+#: +0.37 はみ出すと言うようになった**（リードの適合カードが warn）。これは実物の
+#: 性質ではなくモデルのテーブル実幅の形の帰結 —— モデルは後ろへ行くほど Jody より
+#: 速く細り（z=71〜78 で 0.46〜0.52 狭い、`JODY_KNOWN_MISMATCH["table_width"]`）、
+#: **Jody の実幅とテンプレートのリードでは z=78 で +0.06**（分解能の内）。踵の弦は
+#: テーブル面の高さに敏感で、テーブル面→背の照合のずれ 0.10 だけで幅が 0.4 動く。
+#: 窓のかかり代と前側（ノーズ）が動いたのは、胴の表が z/heel_z で伸び縮みするため。
 _F_SEAT = {
     #          窓のかかり代 min   窓終端〜帯後端 はみ出し max   帯後端〜踵（参考）
     "soprano": (+0.12,            -0.54,                        +2.55),
     "alto":    (+0.58,            -0.22,                        +0.49),
-    "tenor":   (+0.14,            -0.27,                        +7.57),
+    "tenor":   (+0.17,            +0.37,                        +7.50),
 }
 
 #: ティップレール区間（窓より前）で出る**偽のはみ出し**の最大 [mm]。先端の面取りで
@@ -8976,7 +9009,9 @@ _F_SEAT = {
 #: 「3 サイズとも 0.9 以上」のような 1 つの数では書けない。
 #: テナーの 0.80 → 0.66 は 2026-12-20（Jody へ移して外形パラメータ 5 つが変わり、
 #: 先端の胴の断面が変わった。外形の表そのものは 3mf のまま）。
-_F_NOSE_OVER_MM = {"soprano": 0.40, "alto": 0.97, "tenor": 0.66}
+#: テナーは 2026-12-26 に 0.66 → 0.78（第 6 便で最大径が後ろへ動き、胴の表が
+#: z/heel_z で伸びたぶん先端付近の外形が細った）。
+_F_NOSE_OVER_MM = {"soprano": 0.40, "alto": 0.97, "tenor": 0.78}
 
 
 def _seat(size, m=None):
@@ -9086,9 +9121,13 @@ def test_the_harmless_overhang_is_the_one_behind_the_band():
     踵幅 15.4 → 15.0）2 つ崩れた: 帯より前でも縁がテーブルの外へ出るようになり、
     踵がテーブルカットの消える 81.59 を越えたので後方の最悪点が**弦の潰れる区間**へ
     移った。主張は符号でも最悪点でもなく**区間**なので、そこを直接見る。
+
+    **デモは基準 A（3mf）のテナーで組む**（2026-12-26）。Jody のテンプレートでは
+    座を 79.0 まで伸ばしても最悪点が +0.35 しか出ず、「量が大きいのに参考で済む」が
+    見せられない。他の 1 点デモ（`_F_SEAT` の下）と同じ扱い。
     """
     from saxsketch.instruments.saxophone.components import reed_seat as rs
-    m = _template_params("mouthpiece", "tenor")
+    m = _base_a_params()
     r = _template_params("reed", "tenor")
 
     late = rs.seat_profile(m, r, seat_end=79.0)      # 座が踵まで伸びている
@@ -9521,6 +9560,12 @@ def test_the_table_width_is_the_only_claim_with_nothing_to_check_it():
     変わっていた（最大 +0.61 @ z=79.0）。Jody へ移ると帯が z=40〜74 になって負に
     転じ（最大 −0.27）、**Jody の実幅とテンプレートのリードでも z≤71 で負**
     （−0.11〜−0.26。z=78 の +0.06 は帯の外）と向きが合う。
+
+    **2026-12-26 に (c) はテナーだけ崩れた。** 第 6 便で最大径の位置を実測して帯が
+    z=40〜79.5 へ伸び、モデルは後ろで正へ変わる（+0.33）。ただしモデルのテーブルは
+    後ろで Jody より 0.5 速く細っていて（既知の外れ）、**Jody の実幅で読むと帯の中の
+    最大は z=78 の +0.06** ＝ 分解能の 2 目盛りより小さい（「差がある」と言えない）。
+    だからテナーは実幅のほうで見る。モデルが実幅を再現した日には (a) が落ちる。
     """
     from saxsketch.instruments.saxophone.components import reed_profiles as rp
     from saxsketch.instruments.saxophone.components import reed_seat as rs
@@ -9551,7 +9596,16 @@ def test_the_table_width_is_the_only_claim_with_nothing_to_check_it():
         assert len(zs) == ss.TABLE_Z_COUNT, (size, zs)
         assert all(lo < z < hi for z in zs), (size, zs, lo, hi)
         sign[size] = (over[0], over[-1])
-    assert all(max(v) < 0.0 for v in sign.values()), sign
+        ref = iv.MP_TEMPLATE_REF.get(size)
+        if ref in iv.TABLE_WIDTH_AT_Z.get(size, {}):
+            real = [(rp.width(r, z) - w) / 2.0
+                    for z, w in iv.TABLE_WIDTH_AT_Z[size][ref].items() if lo < z < hi]
+            sign[size + "_real"] = (real[0], max(real))
+    assert max(sign["soprano"]) < 0.0 and max(sign["alto"]) < 0.0, sign
+    # テナーのモデルは帯の後ろで正（既知の外れ）。実幅では「差がある」と言えない。
+    assert sign["tenor"][-1] > 0.0, sign
+    assert "table_width" in iv.JODY_KNOWN_MISMATCH
+    assert sign["tenor_real"][1] < 2.0 * iv.CALIPER_RESOLUTION_MM, sign
 
 
 def test_the_reed_seat_report_survives_a_z_measured_on_only_one_side(capsys):
@@ -9593,19 +9647,23 @@ def test_the_model_table_end_sits_inside_the_light_test_bracket():
     Jody Jazz では全長 81.05 / 81.2 の 2 本が「ほとんどはみ出さない」、82.6 / 82.7 の
     3 本が「はみ出す」。**全長の順と所見の順が一致している**ことも合わせて見る。
 
-    **2026-12-20 に挟まれなくなった。** 基準 A（3mf）の 81.59 は所見の間にあったが、
-    Jody へ移したテンプレートは 76.89 —— 所見の相手そのもの（Jody）を基準にした
-    のに外れたのは、全長だけ Jody にしてシャンク長が 3mf のままだから
-    （`JODY_KNOWN_MISMATCH["table_end"]`）。モデルが所見の間へ戻ったら、下の
-    既知の外れの 3 行を消して上の形へ戻すこと。
+    2026-12-20 に挟まれなくなった（Jody へ移したテンプレートは 76.89。全長だけ Jody に
+    してシャンク長が 3mf のままだった）。
+
+    **2026-12-26 に終端を直に測った（第 6 便）。** 実物は 82.63 で、所見の上端 82.6 と
+    分解能以内 ——**所見は目安として当たっていた**（ソプラノの刻印 4 は 0.4 外れた）。
+    モデルはその実測に合わせて解いたので、モデル側の一致は照合ではなく往復の確認。
     """
     iv = _inspection_values()
     lo, hi = iv.heel_bracket("tenor", "jody")      # 所見は `HEEL_OVERHANG` が持つ
     assert lo is not None and hi is not None, (lo, hi)
     assert lo < profiles.table_cut_end_z(_base_a_params()) < hi
+    res = iv.CALIPER_RESOLUTION_MM
+    real = iv.rear_mean("tenor", "jody", "table_end")
+    assert lo - res <= real <= hi + res, (real, lo, hi)
     end = profiles.table_cut_end_z(_template_params("mouthpiece", "tenor"))
-    assert "table_end" in iv.JODY_KNOWN_MISMATCH
-    assert end < lo, end
+    assert "table_end" not in iv.JODY_KNOWN_MISMATCH
+    assert end == pytest.approx(real, abs=res), end
 
 
 def test_the_mp_tip_contour_was_read_at_the_wrong_reed_width():

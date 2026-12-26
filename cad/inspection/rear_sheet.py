@@ -92,15 +92,27 @@ def page(size: str, label: str, m: dict, src: str, rev: str) -> str:
     pred = sorted(shank_from_shank_end_for(m, t) for t in (lo, hi))
 
     o = [ss.head(label, src, rev, "第 6 便　外形の後ろ側（最大径・最大径の位置・テーブル終端）")]
-    o.append(
-        '<p class="claim"><b>なぜ測るか</b>　'
-        f'基準 <b>{ss.esc(name)}</b> の外形 5 つは実測にしたが、<b>最大径の位置を決める'
-        f'シャンク長 {m["shank_length"]:.1f} と肩の比 {m["shoulder_ratio"]:.3f} は配布 3mf '
-        f'のまま</b>。そのためモデルのテーブル終端は <b>{t_end:.1f}</b> で、踵の所見が挟む '
-        f'<b>{lo:.2f}〜{hi:.2f}</b> から外れている。もう 1 つ、同じ個体の最大径が '
-        f'08-16 の採寸では {early:.1f}（当時の上限の根拠）、12-19 の採寸では '
-        f'<b>{m["body_dia"]:.1f}</b> —— <b>2 回の採寸が食い違っている</b>。'
-        '下の 3 点で両方とも決着する。</p>')
+    if iv.REAR_READS.get(size, {}).get(ref) is None:
+        o.append(
+            '<p class="claim"><b>なぜ測るか</b>　'
+            f'基準 <b>{ss.esc(name)}</b> の外形 5 つは実測にしたが、<b>最大径の位置を決める'
+            f'シャンク長 {m["shank_length"]:.1f} と肩の比 {m["shoulder_ratio"]:.3f} は配布 3mf '
+            f'のまま</b>。そのためモデルのテーブル終端は <b>{t_end:.1f}</b> で、踵の所見が挟む '
+            f'<b>{lo:.2f}〜{hi:.2f}</b> から外れている。もう 1 つ、同じ個体の最大径が '
+            f'08-16 の採寸では {early:.1f}（当時の上限の根拠）、12-19 の採寸では '
+            f'<b>{m["body_dia"]:.1f}</b> —— <b>2 回の採寸が食い違っている</b>。'
+            '下の 3 点で両方とも決着する。</p>')
+    else:
+        # 測り終えた後に刷り直しても嘘を刷らない（「3mf のまま」は済んだ話になる）。
+        o.append(
+            '<p class="claim"><b>この便は済んでいる</b>　'
+            f'基準 <b>{ss.esc(name)}</b> の読みは '
+            '<span class="k">inspection_values.REAR_READS</span> にあり、外形の後ろ側は'
+            'そこから解き直してある（<span class="k">jody_profile.solve_rear</span>）。'
+            '下の「モデル」の列はその形で、テーブル終端は合わせに使った量なので照合にならない'
+            '（照合として残るのは S1b）。08-16 の最大径 '
+            f'{early:.1f} は、どちらの当て方でも説明できないまま。'
+            '<b>刷り直すのは測り直すときだけ。</b></p>')
 
     o.append(f'<h2>S1〜S3　外形の後ろ側　<span>各欄 <b>{READS} 回ずつ</b>読む'
              '（ジョウを一度離してから当て直す）。<b>0.1mm 未満の差を「差がある」と'
