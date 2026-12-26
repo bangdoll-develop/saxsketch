@@ -11,6 +11,7 @@
 | `analyze_recording.py` | 録音（`.m4a` など）から **F0 と倍音比** |
 | `rebase_sheet.py` | **記入用紙（基準の取り直し）**。狙いが `survey_sheet.py` と別で、相手は**マウスピースそのもの** —— 外形を 1 点ずつ／**窓から天井の深さ**（デプスバー。`_CAVITY_C` と `baffle_height` に付く最初の外部の相手）／窓幅とリード面の外幅／テーブルの実幅／**届かなかった物の宣言**。1 サイズ 4 ページ、既定はテナーだけ |
 | `rear_sheet.py` | **記入用紙（第 6 便、外形の後ろ側）**。基準個体の最大径を 2 方向（左右 ／ テーブル面→背）・最大径の位置（シャンク端から）・テーブル終端（ティップ端から）・普段のリガチャー。テナーを Jody へ移して残った 2 つの外れ（テーブル終端が踵の所見から外れる／最大径の採寸が 30.0 と 31.2 で食い違う）を決着させる。1 ページ、各欄 2 回読み |
+| `body_sheet.py` | **記入用紙（第 7 便、胴の外径とテーブル平面）**。基準個体の外径（左右）とテーブル面→背を、テーブル実幅を測った z に揃えて読む ——2 つの読みから実幅が計算できるので、既測の実幅がそのまま照合になる（胴は真円という前提も一緒に確かめる）。肩の外径 2 点（第 6 便で解いた肩の張りの照合）と、帯の後端のテーブル実幅（テナーのリード適合が warn を出している所）も。1 ページ、各欄 2 回読み |
 | `survey_sheet.py` | **記入用紙**（印刷用 HTML）。リードの採寸 9 欄（採寸フォームと同じ欄・同じ並び）、**同じ z での窓幅とリード幅**（10 点まで）、**テーブルの実幅**（リガチャーが締める区間。3 サイズとも未実測）、**リードを載せて光にかざす ○×**。1 サイズ 3 ページ ＋ マウスピースの外形を刷るサイズは 4 ページ |
 
 ```bash
@@ -36,6 +37,10 @@ wsl bash -lc "PYTHONPATH=. ~/mp_design/.venv/bin/python cad/inspection/rebase_sh
 
 ```bash
 wsl bash -lc "PYTHONPATH=. ~/mp_design/.venv/bin/python cad/inspection/rear_sheet.py"
+```
+
+```bash
+wsl bash -lc "PYTHONPATH=. ~/mp_design/.venv/bin/python cad/inspection/body_sheet.py"
 ```
 
 `rebase_sheet.py` は `survey_sheet.py` を import して CSS・見出し・脚注・z の格子・

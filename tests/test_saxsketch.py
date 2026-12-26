@@ -10353,6 +10353,36 @@ def test_the_rear_sheet_predicts_from_the_model_not_from_copied_numbers():
     assert doc.count(rs.ss.PAGE_OPEN) == 1
 
 
+def test_the_body_sheet_rebuilds_the_table_width_from_two_reads():
+    """**第 7 便の紙は「外径とテーブル面→背の 2 つの読みから実幅が出る」に立つ**（2026-12-26）。
+
+    実幅 w = 2·√(r² − y²)、テーブル面→背 ＝ r + |y|（胴は軸まわりの真円）。この式が
+    モデルの `table_flat_width` と同じ量を指していないと、紙の照合（読みから計算した
+    実幅 vs 既測の実幅）が別の物を比べることになる。テンプレートで往復を見る。
+    面→背を読む行がフェイシングより後ろに限られることと、紙が 1 枚で組めることも。
+    """
+    import importlib.util
+    path = Path(__file__).resolve().parents[1] / "cad" / "inspection" / "body_sheet.py"
+    spec = importlib.util.spec_from_file_location("body_sheet_under_test", path)
+    bs = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(bs)
+    iv = _inspection_values()
+    m = _template_params("mouthpiece", "tenor")
+    ref = iv.MP_TEMPLATE_REF["tenor"]
+    with profiles.params_scope(m):
+        rows = bs.body_rows(m, "tenor", ref)
+        assert set(iv.TABLE_WIDTH_AT_Z["tenor"][ref]) <= {r["z"] for r in rows}
+        for r in rows:
+            if r["thick"] is None:
+                assert r["z"] < m["facing_length"], r
+                continue
+            assert r["z"] >= m["facing_length"], r
+            assert bs.width_from_reads(r["dia"], r["thick"]) == pytest.approx(
+                r["width_model"], abs=1e-6), r
+    doc = bs.build("tenor", "test")
+    assert doc.count(bs.ss.PAGE_OPEN) == 1
+
+
 @pytest.mark.parametrize("size", SIZES)
 def test_the_ceiling_a_depth_bar_reads_solves_back_to_the_baffle(size):
     """**紙に刷る量と逆算器が同じ量を指している。**
